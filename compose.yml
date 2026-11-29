@@ -1,5 +1,5 @@
 # shadcn-templ.com, run by moin: https://moin.run/docs/guides/compose
-# CI builds the image and its deploy hook ships each new tag.
+# CI builds and pushes the image. It is rolled out by hand with `moin deploy --image`.
 services:
   app:
     image: ghcr.io/axadrn/shadcn-templ:latest
