@@ -1,5 +1,5 @@
-# Builds the image and pushes it to ghcr.io. The rollout is by hand:
-# moin deploy --image ghcr.io/axadrn/shadcn-templ:<commit>
+# Builds the image and pushes it to ghcr.io. The server follows the tag with
+# moin follow --image and pulls each new image itself. GitHub holds no key to it.
 name: deploy
 
 on:
