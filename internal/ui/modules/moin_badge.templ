@@ -34,11 +34,10 @@ templ MoinBadge() {
 	</script>
 }
 
-// MoinMark is the moin app icon: "m." on a rounded square. The square takes
-// the text color, the letters the background, so it inverts with the theme.
+// MoinMark is the moin mark, Sunrise: a disc with the sun cut out, half up
+// over the waterline. It takes the text color.
 templ MoinMark(class string) {
-	<svg class={ class } viewBox="0 0 1400 1400" aria-hidden="true">
-		<rect width="1400" height="1400" rx="300" fill="currentColor"></rect>
-		<path class="fill-background" transform="translate(112 952)" d="M212 0H58V-500H202L212 -448Q261 -516 358 -516Q462 -516 510 -428Q530 -468 572.0 -492.0Q614 -516 667 -516Q761 -516 810.5 -465.5Q860 -415 860 -327V0H706V-284Q706 -330 684.0 -353.5Q662 -377 624.0 -377.0Q586 -377 561.0 -352.0Q536 -327 536 -268V0H382V-284Q382 -329 360.5 -352.5Q339 -376 301.0 -376.0Q263 -376 237.5 -351.0Q212 -326 212 -268ZM1026.0 13Q988.0 13 961.0 -13.5Q934.0 -40 934.0 -77Q934.0 -115 961.0 -141.5Q988.0 -168 1026.0 -168Q1063.0 -168 1090.5 -141.0Q1118.0 -114 1118.0 -77.0Q1118.0 -40 1090.5 -13.5Q1063.0 13 1026.0 13Z"></path>
+	<svg class={ class } xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+		<path fill="currentColor" fill-rule="evenodd" d="M0 12a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM4 12A8 8 0 0 1 20 12Z"></path>
 	</svg>
 }
