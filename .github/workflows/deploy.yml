@@ -1,5 +1,4 @@
-# Builds the image and pushes it to ghcr.io. The server follows the tag with
-# moin follow --image and pulls each new image itself. GitHub holds no key to it.
+# Builds the image and pushes it to ghcr.io.
 name: deploy
 
 on:

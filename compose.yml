@@ -1,5 +1,3 @@
-# shadcn-templ.com, run by moin: https://moin.run/docs/guides/compose
-# CI builds and pushes the image. The server follows its tag with `moin follow --image`.
 services:
   app:
     image: ghcr.io/axadrn/shadcn-templ:latest
