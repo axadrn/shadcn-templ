@@ -1,0 +1,44 @@
+package modules
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+)
+
+// MoinURL is where the moin badge leads, tagged with a ref.
+const MoinURL = "https://moin.run/?ref=shadcn-templ"
+
+// MoinBadge is the small "Deployed with moin" tag in the bottom left corner,
+// a panel with a hairline border and the same corners as the buttons. Its
+// close button hides it on purpose only until the next page load: nothing is
+// stored, so it is back after a reload or on the next page. A designer page
+// (create, typeset) fills the viewport with its controls down to the bottom
+// left corner, so the badge stays away there.
+templ MoinBadge() {
+	<div data-moin-badge class="group-has-data-[slot=designer]/body:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-40 flex items-center gap-0.5 rounded-lg border bg-background p-0.5 shadow-sm sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:left-[max(1.5rem,env(safe-area-inset-left))]">
+		@button.Button(button.Props{Href: MoinURL, Target: "_blank", Variant: button.VariantGhost, Size: button.SizeSm, Class: "gap-1.5 px-2 text-sm font-normal text-muted-foreground", Attributes: templ.Attributes{"rel": "noopener"}}) {
+			@MoinMark("size-3.5 text-foreground")
+			<span>Deployed with <span class="font-semibold text-foreground">moin</span></span>
+		}
+		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconSm, Class: "text-muted-foreground", Attributes: templ.Attributes{"aria-label": "Hide", "data-moin-badge-close": true}}) {
+			@icon.X()
+		}
+	</div>
+	<script nonce={ templ.GetNonce(ctx) }>
+		(function() {
+			const badge = document.currentScript.previousElementSibling;
+			badge.querySelector('[data-moin-badge-close]').addEventListener('click', function() {
+				badge.remove();
+			});
+		})();
+	</script>
+}
+
+// MoinMark is the moin app icon: "m." on a rounded square. The square takes
+// the text color, the letters the background, so it inverts with the theme.
+templ MoinMark(class string) {
+	<svg class={ class } viewBox="0 0 1400 1400" aria-hidden="true">
+		<rect width="1400" height="1400" rx="300" fill="currentColor"></rect>
+		<path class="fill-background" transform="translate(112 952)" d="M212 0H58V-500H202L212 -448Q261 -516 358 -516Q462 -516 510 -428Q530 -468 572.0 -492.0Q614 -516 667 -516Q761 -516 810.5 -465.5Q860 -415 860 -327V0H706V-284Q706 -330 684.0 -353.5Q662 -377 624.0 -377.0Q586 -377 561.0 -352.0Q536 -327 536 -268V0H382V-284Q382 -329 360.5 -352.5Q339 -376 301.0 -376.0Q263 -376 237.5 -351.0Q212 -326 212 -268ZM1026.0 13Q988.0 13 961.0 -13.5Q934.0 -40 934.0 -77Q934.0 -115 961.0 -141.5Q988.0 -168 1026.0 -168Q1063.0 -168 1090.5 -141.0Q1118.0 -114 1118.0 -77.0Q1118.0 -40 1090.5 -13.5Q1063.0 13 1026.0 13Z"></path>
+	</svg>
+}

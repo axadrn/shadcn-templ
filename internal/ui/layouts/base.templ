@@ -3,9 +3,9 @@ package layouts
 import (
 	"fmt"
 	"github.com/axadrn/shadcn-templ/v2/components"
+	"github.com/axadrn/shadcn-templ/v2/components/toast"
 	"github.com/axadrn/shadcn-templ/v2/internal/config"
 	"github.com/axadrn/shadcn-templ/v2/internal/ctxkeys"
-	"github.com/axadrn/shadcn-templ/v2/components/toast"
 	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
 	"github.com/axadrn/shadcn-templ/v2/utils"
 )
@@ -129,13 +129,17 @@ templ BaseLayout(title, description string) {
 }
 
 // AppLayout is shadcn's app/(app)/layout.tsx inside the root layout: the
-// group/layout wrapper with the designer gates. Designer pages
+// group/layout wrapper with the designer gates, plus the moin badge (only
+// here, so the bare preview frames of the (view) routes stay without it). Designer pages
 // (data-slot="designer") pin the layout to the viewport, and the navbar's
 // designer actions show via group-has-data-[slot=designer]/layout.
 templ AppLayout(title, description string) {
 	@BaseLayout(title, description) {
-		<div data-slot="layout" class="group/layout relative z-10 flex min-h-svh flex-col bg-background has-data-[slot=designer]:h-svh has-data-[slot=designer]:overflow-hidden">
+		// pb-16 sm:pb-20 is room below the page for the moin badge, so it never
+		// covers the last line; a designer page has no badge and no room.
+		<div data-slot="layout" class="group/layout relative z-10 flex min-h-svh flex-col bg-background pb-16 has-data-[slot=designer]:h-svh has-data-[slot=designer]:overflow-hidden has-data-[slot=designer]:pb-0 sm:pb-20">
 			{ children... }
 		</div>
+		@modules.MoinBadge()
 	}
 }
