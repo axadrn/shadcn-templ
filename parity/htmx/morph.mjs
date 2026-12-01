@@ -5,7 +5,10 @@ import {chromium, webkit} from 'playwright';
 // trigger survives while the popup it portaled before comes back re-rendered.
 // Every round uses each overlay once, then morphs. After a morph every id is
 // unique, no portaled content outlives its declaration, and each overlay
-// opens, highlights on hover, posts once and closes.
+// opens, highlights on hover, posts once and closes. It runs on / with a fixed
+// ID per probe and on /plain without one, as the docs render it: there every
+// render gives the content a new random id, so the morph removes the old
+// content alone (issue #662).
 // BUNDLE=<file> serves another bundle, e.g. main's, to see the test fail.
 const base=process.env.HTMX_URL||'http://localhost:8099';
 const browser=await ({chromium,webkit}[process.argv[2]||'chromium']).launch();
@@ -37,10 +40,14 @@ const posted=async(name,action)=>{
  await action();await page.waitForTimeout(250);
  return posts.filter(p=>p==='/hit/'+name).length-before;
 };
+// The trigger names its content in its port marker.
+const MARKERS=['data-templ-controls','data-templ-context-menu-trigger','data-templ-hover-card-trigger','data-templ-tooltip-trigger'];
+const triggerOf=o=>page.locator(`[data-probe="${o.name}"] [data-slot$="-trigger"]`).first();
+const contentOf=async o=>page.locator(`[id="${await triggerOf(o).evaluate((t,markers)=>markers.map(m=>t.getAttribute(m)).find(Boolean),MARKERS)}"]`);
 async function use(round,o){
  const label=`round ${round}: ${o.name}`;
- const trigger=page.locator(`[data-probe="${o.name}"] [data-slot$="-trigger"]`).first();
- const content=page.locator('#probe-'+o.name);
+ const trigger=triggerOf(o);
+ const content=await contentOf(o);
  if(o.open==='hover')await trigger.hover();
  else await trigger.click({button:o.open==='contextmenu'?'right':'left'});
  if(!check(await visible(content),`${label} opens`))return;
@@ -59,34 +66,38 @@ async function use(round,o){
  await page.waitForTimeout(150);
 }
 const structure=async(label)=>{
- const s=await page.evaluate((names)=>{
+ const contents=[];
+ for(const o of OVERLAYS)if(await(await contentOf(o)).count()!==1)contents.push(o.name);
+ const s=await page.evaluate(()=>{
   const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
   return {
    duplicates:[...new Set(ids.filter((id,i)=>ids.indexOf(id)!==i))],
-   contents:names.filter(n=>document.querySelectorAll('#probe-'+n).length!==1),
    // A portaled node whose declaration rendered a new one in its place.
    stale:[...document.querySelectorAll('[data-base-ui-portal]')].filter(n=>{
     const owner=n._templPortalOwner;
     return owner&&(!owner.isConnected||[...owner.children].some(c=>c!==n&&c.matches('[data-base-ui-portal]')));
    }).length,
   };
- },OVERLAYS.map(o=>o.name));
+ });
  check(s.duplicates.length===0,`${label}: unique ids ${JSON.stringify(s.duplicates)}`);
- check(s.contents.length===0,`${label}: one content per overlay ${JSON.stringify(s.contents)}`);
+ check(contents.length===0,`${label}: one content per overlay ${JSON.stringify(contents)}`);
  check(s.stale===0,`${label}: no stale portaled content (${s.stale})`);
 };
 try{
- await page.goto(base);
- await page.addStyleTag({url:'/assets/css/output.css'});await page.waitForTimeout(400);
- for(let round=0;round<=5;round++){
-  if(round){
-   // Rounds 2 and 4 morph twice, the second time without using anything.
-   for(let n=0;n<(round%2?1:2);n++){await page.locator('#morph').click();await page.waitForTimeout(600)}
-  }
-  await structure(`round ${round}`);
-  for(const o of OVERLAYS){
-   try{await use(round,o)}
-   catch(e){check(false,`round ${round}: ${o.name} ${e.message.split('\n')[0]}`);await page.keyboard.press('Escape');await page.mouse.move(1270,890)}
+ for(const path of ['/','/plain']){
+  console.log(path);
+  await page.goto(base+path);
+  await page.addStyleTag({url:'/assets/css/output.css'});await page.waitForTimeout(400);
+  for(let round=0;round<=5;round++){
+   if(round){
+    // Rounds 2 and 4 morph twice, the second time without using anything.
+    for(let n=0;n<(round%2?1:2);n++){await page.locator('#morph').click();await page.waitForTimeout(600)}
+   }
+   await structure(`round ${round}`);
+   for(const o of OVERLAYS){
+    try{await use(round,o)}
+    catch(e){check(false,`round ${round}: ${o.name} ${e.message.split('\n')[0]}`);await page.keyboard.press('Escape');await page.mouse.move(1270,890)}
+   }
   }
  }
  check(errors.length===0,`page errors: ${JSON.stringify(errors)}`);

@@ -360,7 +360,8 @@
     state.releaseScroll?.();
     state.releaseScroll = null;
     if (wasOpen) popup.dispatchEvent(new CustomEvent("dialog-close", { bubbles: true }));
-    window.templ.portal.remove(state.root);
+    // A morph that took out only the popup left its root to the new popup.
+    if (popup.parentElement === state.root) window.templ.portal.remove(state.root);
     dialogs.delete(popup);
   }
 

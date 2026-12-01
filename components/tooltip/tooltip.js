@@ -280,7 +280,9 @@
       stopHover(content);
       stopAutoPositioning(content);
       content._templDismiss?.();
-      window.templ.portal.remove(portalNodeOf(content));
+      // A morph that took out only the content left its portal node to the
+      // new content.
+      if (content.parentElement) window.templ.portal.remove(portalNodeOf(content));
     },
   });
 })();
