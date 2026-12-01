@@ -20,8 +20,10 @@ func main() {
 		}
 		http.ServeFile(w, r, path)
 	})
-	mux.Handle("/", templ.Handler(Page()))
-	mux.Handle("/fragment", templ.Handler(Fragment()))
+	mux.Handle("/", templ.Handler(Page(true)))
+	mux.Handle("/fragment", templ.Handler(Fragment(true)))
+	mux.Handle("/plain", templ.Handler(Page(false)))
+	mux.Handle("/plain/fragment", templ.Handler(Fragment(false)))
 	mux.Handle("/open", templ.Handler(OpenPage()))
 	mux.Handle("/fragment-open", templ.Handler(OpenModal()))
 	mux.Handle("/boost/a", templ.Handler(BoostPage("a", "/boost/b")))

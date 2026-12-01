@@ -20,9 +20,9 @@ templ Hit(name string) {
  <button type="button" hx-post={ "/hit/" + name } hx-swap="none">Post {name}</button>
 }
 
-templ Fragment() {
+templ Fragment(ids bool) {
  <section data-probe="dropdownmenu">
- @dropdownmenu.DropdownMenu(dropdownmenu.Props{ID: "probe-dropdownmenu"}) {
+ @dropdownmenu.DropdownMenu(dropdownmenu.Props{ID: probeID(ids, "dropdownmenu")}) {
  <button type="button" { dropdownmenu.Trigger(ctx)... }>Open dropdownmenu</button>
  @dropdownmenu.Content() {
  @dropdownmenu.Item(dropdownmenu.ItemProps{Attributes: templ.Attributes{"hx-post": "/hit/dropdownmenu", "hx-swap": "none"}}) { Post dropdownmenu }
@@ -30,7 +30,7 @@ templ Fragment() {
  }
  </section>
  <section data-probe="contextmenu">
- @contextmenu.ContextMenu(contextmenu.Props{ID: "probe-contextmenu"}) {
+ @contextmenu.ContextMenu(contextmenu.Props{ID: probeID(ids, "contextmenu")}) {
  @contextmenu.Trigger() { Open contextmenu }
  @contextmenu.Content() {
  @contextmenu.Item(contextmenu.ItemProps{Attributes: templ.Attributes{"hx-post": "/hit/contextmenu", "hx-swap": "none"}}) { Post contextmenu }
@@ -38,7 +38,7 @@ templ Fragment() {
  }
  </section>
  <section data-probe="popover">
- @popover.Popover(popover.Props{ID: "probe-popover"}) {
+ @popover.Popover(popover.Props{ID: probeID(ids, "popover")}) {
  <button type="button" { popover.Trigger(ctx)... }>Open popover</button>
  @popover.Content() {
  @Hit("popover")
@@ -46,7 +46,7 @@ templ Fragment() {
  }
  </section>
  <section data-probe="hovercard">
- @hovercard.HoverCard(hovercard.Props{ID: "probe-hovercard"}) {
+ @hovercard.HoverCard(hovercard.Props{ID: probeID(ids, "hovercard")}) {
  <button type="button" { hovercard.Trigger(ctx)... }>Open hovercard</button>
  @hovercard.Content() {
  @Hit("hovercard")
@@ -54,7 +54,7 @@ templ Fragment() {
  }
  </section>
  <section data-probe="tooltip">
- @tooltip.Tooltip(tooltip.Props{ID: "probe-tooltip"}) {
+ @tooltip.Tooltip(tooltip.Props{ID: probeID(ids, "tooltip")}) {
  <button type="button" { tooltip.Trigger(ctx)... }>Open tooltip</button>
  @tooltip.Content() {
  @Hit("tooltip")
@@ -62,7 +62,7 @@ templ Fragment() {
  }
  </section>
  <section data-probe="select">
- @selectcomp.Select(selectcomp.Props{ID: "probe-select"}) {
+ @selectcomp.Select(selectcomp.Props{ID: probeID(ids, "select")}) {
  @selectcomp.Trigger() {
  @selectcomp.Value()
  }
@@ -72,7 +72,7 @@ templ Fragment() {
  }
  </section>
  <section data-probe="combobox">
- @combobox.Combobox(combobox.Props{ID: "probe-combobox"}) {
+ @combobox.Combobox(combobox.Props{ID: probeID(ids, "combobox")}) {
  <button type="button" { combobox.Trigger(ctx)... }>Open combobox</button>
  @combobox.Content() {
  @combobox.Item(combobox.ItemProps{Value: "one", Attributes: templ.Attributes{"hx-post": "/hit/combobox", "hx-swap": "none"}}) { Post combobox }
@@ -80,12 +80,12 @@ templ Fragment() {
  }
  </section>
  <section data-probe="dialog">
- @dialog.Dialog(dialog.Props{ID: "probe-dialog"}) {
+ @dialog.Dialog(dialog.Props{ID: probeID(ids, "dialog")}) {
  <button type="button" { dialog.Trigger(ctx)... }>Open dialog</button>
  @dialog.Content() {
  @Hit("dialog")
  @dialog.Title() { Probe dialog }
- @dialog.Dialog(dialog.Props{ID: "probe-nested"}) {
+ @dialog.Dialog(dialog.Props{ID: probeID(ids, "nested")}) {
  <button type="button" { dialog.Trigger(ctx)... }>Nested</button>
  @dialog.Content() {
  @dialog.Title() { Nested dialog }
@@ -96,7 +96,7 @@ templ Fragment() {
  }
  </section>
  <section data-probe="alertdialog">
- @alertdialog.AlertDialog(alertdialog.Props{ID: "probe-alertdialog"}) {
+ @alertdialog.AlertDialog(alertdialog.Props{ID: probeID(ids, "alertdialog")}) {
  <button type="button" { alertdialog.Trigger(ctx)... }>Open alertdialog</button>
  @alertdialog.Content() {
  @Hit("alertdialog")
@@ -104,7 +104,7 @@ templ Fragment() {
  }
  </section>
  <section data-probe="sheet">
- @sheet.Sheet(sheet.Props{ID: "probe-sheet"}) {
+ @sheet.Sheet(sheet.Props{ID: probeID(ids, "sheet")}) {
  <button type="button" { sheet.Trigger(ctx)... }>Open sheet</button>
  @sheet.Content() {
  @Hit("sheet")
@@ -112,7 +112,7 @@ templ Fragment() {
  }
  </section>
  <section data-probe="drawer">
- @drawer.Drawer(drawer.Props{ID: "probe-drawer"}) {
+ @drawer.Drawer(drawer.Props{ID: probeID(ids, "drawer")}) {
  <button type="button" { drawer.Trigger(ctx)... }>Open drawer</button>
  @drawer.Content() {
  @Hit("drawer")
@@ -121,16 +121,32 @@ templ Fragment() {
  </section>
 }
 
-templ Page() {
+// probeID is the fixed ID a probe gets on /, or none on /plain, where every
+// render gives the content a new random id, as in the docs (issue #662).
+func probeID(ids bool, name string) string {
+	if !ids {
+		return ""
+	}
+	return "probe-" + name
+}
+
+func fragmentURL(ids bool) string {
+	if !ids {
+		return "/plain/fragment"
+	}
+	return "/fragment"
+}
+
+templ Page(ids bool) {
  <!DOCTYPE html>
  <html><head><script src="/htmx.js"></script>
  @components.Scripts()
  </head><body>
  <div id="slot">
- @Fragment()
+ @Fragment(ids)
  </div>
- <button id="swap" hx-get="/fragment" hx-target="#slot" hx-swap="innerHTML">swap</button>
- <button id="morph" hx-get="/fragment" hx-target="#slot" hx-swap="innerMorph">morph</button>
+ <button id="swap" hx-get={ fragmentURL(ids) } hx-target="#slot" hx-swap="innerHTML">swap</button>
+ <button id="morph" hx-get={ fragmentURL(ids) } hx-target="#slot" hx-swap="innerMorph">morph</button>
  </body></html>
 }
 
