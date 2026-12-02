@@ -18,7 +18,7 @@ body:
     id: bug-description
     attributes:
       label: Describe the bug
-      description: A clear and concise description of what the bug is. If you intend to submit a PR for this issue, tell us how in the description. Thanks!
+      description: A clear and concise description of what the bug is.
       placeholder: Bug description
     validations:
       required: true

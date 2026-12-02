@@ -19,7 +19,7 @@ Every example is upstream's example 1:1 in structure, classes and DOM. Its peopl
 
 ## Commits and releases
 
-- Commits follow the convention in CONTRIBUTING.md (Conventional Commits): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, with an optional scope like `feat(cli):`. A short first line, then a sentence or two of why when it helps.
+- Commits follow Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, with an optional scope like `feat(cli):`. A short first line, then a sentence or two of why when it helps.
 - Commits and pull requests carry no AI attribution: no `Co-Authored-By` for a tool, no "Generated with" line.
 - Release notes follow one format, the same in shadcn-templ, moin and goilerplate, so the eye finds things fast. They are the GitHub release; the docs changelog stays announcements, like shadcn/ui's:
   - First line: `**In short:**` and one sentence, what is new and why to update.

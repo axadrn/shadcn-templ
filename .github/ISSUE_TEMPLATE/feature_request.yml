@@ -51,5 +51,5 @@ body:
       options:
         - label: I've made research efforts and searched the documentation
           required: true
-        - label: I've searched for existing issues and PRs
+        - label: I've searched for existing issues
           required: true
