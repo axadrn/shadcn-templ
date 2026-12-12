@@ -12,7 +12,7 @@ Visit https://shadcn-templ.com/docs to view the documentation.
 
 ## Contributing
 
-Open an issue: a bug report, an idea, a question. We don't take pull requests from outside. The maintainer writes the code. [Contributing](/CONTRIBUTING.md).
+Open an issue: a bug report, an idea, a question. Pull requests are welcome after a yes in an issue. [Contributing](/CONTRIBUTING.md).
 
 ## License
 
