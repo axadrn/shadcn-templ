@@ -106,7 +106,8 @@
     // RadioGroup's onKeyDownCapture: an arrow key marks the group touched,
     // so the radio it focuses selects itself.
     group._templKeyDownCapture = (e) => {
-      if (e.key.startsWith("Arrow")) group._templTouched = true;
+      // typeof: a keydown without a key, see use_list_navigation.js.
+      if (typeof e.key === "string" && e.key.startsWith("Arrow")) group._templTouched = true;
     };
     group.addEventListener("keydown", group._templKeyDownCapture, true);
   }

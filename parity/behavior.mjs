@@ -858,6 +858,26 @@ const suites = {
     assert.equal(await p.evaluate((id) => document.getElementById(id).getAttribute("data-side"), pid), "bottom", "projects menu opens below");
     await p.close();
   },
+  // Chrome autofill dispatches a keydown that is a plain Event: it has no key (#669).
+  async keylesskeydown() {
+    for (const [path, selector] of [
+      ["/preview/combobox-demo", "input[role=combobox]"],
+      ["/preview/select-demo", '[data-slot="select-trigger"]'],
+      ["/preview/dropdown-menu-demo", '[data-slot="dropdown-menu-trigger"]'],
+      ["/preview/radio-group-demo", '[data-slot="radio-group-item"]'],
+      ["/preview/questionnaire-shortcuts", '[data-slot="questionnaire-choice-input"]'],
+    ]) {
+      const p = await page(path);
+      const thrown = await p.locator(selector).first().evaluate((el) => {
+        const messages = [];
+        window.addEventListener("error", (e) => { messages.push(e.message); e.preventDefault(); });
+        el.dispatchEvent(new Event("keydown", { bubbles: true }));
+        return messages;
+      });
+      assert.deepEqual(thrown, [], path);
+      await p.close();
+    }
+  },
 };
 
 for (const [name, fn] of Object.entries(suites)) {

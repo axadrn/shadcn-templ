@@ -61,6 +61,8 @@
     }
 
     function onKeyDown(event) {
+      // A keydown without a key, see use_list_navigation.js.
+      if (typeof event.key !== "string") return;
       const listContent = labels();
       // Space continues a typeahead session in progress.
       if (string.length > 0 && event.key === " ") {
