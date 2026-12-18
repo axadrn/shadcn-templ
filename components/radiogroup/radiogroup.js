@@ -106,6 +106,8 @@
     // RadioGroup's onKeyDownCapture: an arrow key marks the group touched,
     // so the radio it focuses selects itself.
     group._templKeyDownCapture = (e) => {
+      // A keydown without a key, like Chrome autofill's. React's is "Unidentified".
+      if (typeof e.key !== "string") return;
       if (e.key.startsWith("Arrow")) group._templTouched = true;
     };
     group.addEventListener("keydown", group._templKeyDownCapture, true);

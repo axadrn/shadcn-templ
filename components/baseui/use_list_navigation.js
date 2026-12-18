@@ -366,6 +366,8 @@
       onOpenChange(true, "list-navigation", event);
     }
     on(reference, "keydown", (event) => {
+      // A keydown without a key, like Chrome autofill's. React's is "Unidentified".
+      if (typeof event.key !== "string") return;
       const currentOpen = isOpen();
       isPointerModality = false;
       const isArrowKey = event.key.startsWith("Arrow");

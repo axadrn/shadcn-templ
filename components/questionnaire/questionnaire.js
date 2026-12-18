@@ -582,6 +582,8 @@
   // ----- events ---------------------------------------------------------------
 
   function onKeyDown(root, event) {
+    // A keydown without a key, like Chrome autofill's. React's is "Unidentified".
+    if (typeof event.key !== "string") return;
     const c = compute(root);
     const target = event.target;
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || !c.activeItem || !(target instanceof Element)) {
