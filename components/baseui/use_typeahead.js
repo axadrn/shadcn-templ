@@ -61,7 +61,7 @@
     }
 
     function onKeyDown(event) {
-      // A keydown without a key, see use_list_navigation.js.
+      // A keydown without a key, like Chrome autofill's. React's is "Unidentified".
       if (typeof event.key !== "string") return;
       const listContent = labels();
       // Space continues a typeahead session in progress.
