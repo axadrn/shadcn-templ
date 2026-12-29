@@ -1,0 +1,168 @@
+package ai
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+// DemoProps describe an example the way a React component does: View renders
+// a state, Update answers an action of that view with the states that follow.
+type DemoProps[S any] struct {
+	// ID is unique on the page.
+	ID      string
+	Initial S
+	View    func(S) templ.Component
+	Update  func(state S, action string) []Step[S]
+}
+
+// On runs an action when the element is clicked, or submitted when it is a
+// form.
+func On(action string) templ.Attributes {
+	return templ.Attributes{"data-templ-action": action}
+}
+
+// Key is React's key: an element with the same key stays the same element
+// when its siblings change. An id does the same.
+func Key(key string) templ.Attributes {
+	return templ.Attributes{"data-templ-key": key}
+}
+
+var (
+	demoCache sync.Map
+	actionRe  = regexp.MustCompile(`data-templ-action="([^"]*)"`)
+	tokenRe   = regexp.MustCompile(`<[^>]*>|[^<]+`)
+)
+
+// maxDemoStates bounds the states Demo walks through.
+const maxDemoStates = 200
+
+// Demo renders an example and every state its actions lead to. The browser
+// gets the first state as markup and the others as the difference to the
+// state before, and applies them like React applies a render: only what
+// changed between two states touches the page.
+//
+// View must be a pure function of its state that renders one root element. It
+// sets the ID of every component that would otherwise get a random one.
+func Demo[S any](p DemoProps[S]) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		key := p.ID + "|" + utils.Direction(ctx)
+		cached, ok := demoCache.Load(key)
+		if !ok {
+			built, err := buildDemo(ctx, p)
+			if err != nil {
+				return err
+			}
+			cached, _ = demoCache.LoadOrStore(key, built)
+		}
+		d := cached.(demo)
+		return demoView(p.ID, d).Render(ctx, w)
+	})
+}
+
+type demo struct{ initial, script string }
+
+func buildDemo[S any](ctx context.Context, p DemoProps[S]) (demo, error) {
+	render := func(s S) (string, error) {
+		var b bytes.Buffer
+		if err := p.View(s).Render(ctx, &b); err != nil {
+			return "", err
+		}
+		html := b.String()
+		if strings.Contains(html, "<script") {
+			return "", fmt.Errorf("ai: the view of %s renders a script", p.ID)
+		}
+		return html, nil
+	}
+
+	type node struct {
+		state S
+		html  string
+	}
+	first, err := render(p.Initial)
+	if err != nil {
+		return demo{}, err
+	}
+	nodes := []node{{p.Initial, first}}
+	index := map[string]int{first: 0}
+	var out strings.Builder
+	for i := 0; i < len(nodes); i++ {
+		seen := map[string]bool{}
+		for _, match := range actionRe.FindAllStringSubmatch(nodes[i].html, -1) {
+			action := match[1]
+			if seen[action] {
+				continue
+			}
+			seen[action] = true
+			steps := p.Update(nodes[i].state, action)
+			if len(steps) == 0 {
+				continue
+			}
+			html, patches, delay := nodes[i].html, strings.Builder{}, 0
+			for _, step := range steps {
+				next, err := render(step.State)
+				if err != nil {
+					return demo{}, err
+				}
+				delay += step.Delay
+				if next == html {
+					continue
+				}
+				writePatch(&patches, delay, html, next)
+				html, delay = next, 0
+			}
+			target, ok := index[html]
+			if !ok {
+				target = len(nodes)
+				if target == maxDemoStates {
+					return demo{}, fmt.Errorf("ai: %s has more than %d states", p.ID, maxDemoStates)
+				}
+				index[html] = target
+				nodes = append(nodes, node{steps[len(steps)-1].State, html})
+			}
+			fmt.Fprintf(&out, "\x1dplay\x1f%d\x1f%s\x1f%d%s", i, action, target, patches.String())
+		}
+	}
+	return demo{initial: first, script: out.String()}, nil
+}
+
+// writePatch writes the tokens that differ, a token being a tag or the text
+// between two tags. The records are plain markup and no JSON: the docs
+// rewrite the class attributes of a rendered example to its style.
+func writePatch(b *strings.Builder, delay int, from, to string) {
+	a, z := tokenRe.FindAllString(from, -1), tokenRe.FindAllString(to, -1)
+	start := 0
+	for start < len(a) && start < len(z) && a[start] == z[start] {
+		start++
+	}
+	end := 0
+	for end < len(a)-start && end < len(z)-start && a[len(a)-1-end] == z[len(z)-1-end] {
+		end++
+	}
+	removed, added := a[start:len(a)-end], z[start:len(z)-end]
+	// A text that only grows sends its new words.
+	if len(removed) == 1 && len(added) == 1 && removed[0][0] != '<' && strings.HasPrefix(added[0], removed[0]) {
+		b.WriteString("\x1d+\x1f" + strconv.Itoa(delay) + "\x1f" + strconv.Itoa(start) + "\x1f" + added[0][len(removed[0]):])
+		return
+	}
+	b.WriteString("\x1d=\x1f" + strconv.Itoa(delay) + "\x1f" + strconv.Itoa(start) + "\x1f" + strconv.Itoa(len(removed)) + "\x1f" + strings.Join(added, ""))
+}
+
+// demoView renders the example without a wrapper: ai-demo.js finds its root,
+// the one element View renders, before the states.
+templ demoView(id string, d demo) {
+	@templ.Raw(d.initial)
+	@templ.Raw(`<script type="text/plain" data-templ-demo="` + id + `">` + d.initial + d.script + `</script>`)
+	@demoRuntime.Once() {
+		<script defer nonce={ templ.GetNonce(ctx) } src={ utils.ScriptURL("/assets/js/ai-demo.js") }></script>
+	}
+}
+
+var demoRuntime = templ.NewOnceHandle()

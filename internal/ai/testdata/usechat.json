@@ -1,0 +1,1969 @@
+{
+ "tools": [
+  {
+   "delay": 0,
+   "state": {
+    "messages": [],
+    "status": "ready"
+   }
+  },
+  {
+   "delay": 0,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 40,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 40,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 40,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 40,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 40,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 300,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "input-available",
+        "input": {
+         "command": "node"
+        }
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 900,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": ""
+        },
+        "preliminary": true
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 100,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": "v24"
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "input-available",
+        "input": {
+         "command": "pnpm"
+        }
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 900,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": "v24"
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "output-error",
+        "input": {
+         "command": "pnpm"
+        },
+        "errorText": "command not found"
+       },
+       {
+        "type": "source-url",
+        "sourceId": "source-1",
+        "url": "https://go.dev",
+        "title": "Go"
+       },
+       {
+        "type": "data-plan",
+        "id": "p",
+        "data": {
+         "n": 1
+        }
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 50,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": "v24"
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "output-error",
+        "input": {
+         "command": "pnpm"
+        },
+        "errorText": "command not found"
+       },
+       {
+        "type": "source-url",
+        "sourceId": "source-1",
+        "url": "https://go.dev",
+        "title": "Go"
+       },
+       {
+        "type": "data-plan",
+        "id": "p",
+        "data": {
+         "n": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": "v24"
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "output-error",
+        "input": {
+         "command": "pnpm"
+        },
+        "errorText": "command not found"
+       },
+       {
+        "type": "source-url",
+        "sourceId": "source-1",
+        "url": "https://go.dev",
+        "title": "Go"
+       },
+       {
+        "type": "data-plan",
+        "id": "p",
+        "data": {
+         "n": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Node ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": "v24"
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "output-error",
+        "input": {
+         "command": "pnpm"
+        },
+        "errorText": "command not found"
+       },
+       {
+        "type": "source-url",
+        "sourceId": "source-1",
+        "url": "https://go.dev",
+        "title": "Go"
+       },
+       {
+        "type": "data-plan",
+        "id": "p",
+        "data": {
+         "n": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Node 24 ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": "v24"
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "output-error",
+        "input": {
+         "command": "pnpm"
+        },
+        "errorText": "command not found"
+       },
+       {
+        "type": "source-url",
+        "sourceId": "source-1",
+        "url": "https://go.dev",
+        "title": "Go"
+       },
+       {
+        "type": "data-plan",
+        "id": "p",
+        "data": {
+         "n": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Node 24 is  ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": "v24"
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "output-error",
+        "input": {
+         "command": "pnpm"
+        },
+        "errorText": "command not found"
+       },
+       {
+        "type": "source-url",
+        "sourceId": "source-1",
+        "url": "https://go.dev",
+        "title": "Go"
+       },
+       {
+        "type": "data-plan",
+        "id": "p",
+        "data": {
+         "n": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Node 24 is  installed.\n\n",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": "v24"
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "output-error",
+        "input": {
+         "command": "pnpm"
+        },
+        "errorText": "command not found"
+       },
+       {
+        "type": "source-url",
+        "sourceId": "source-1",
+        "url": "https://go.dev",
+        "title": "Go"
+       },
+       {
+        "type": "data-plan",
+        "id": "p",
+        "data": {
+         "n": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Node 24 is  installed.\n\nNot ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Which one?"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "Let me look at it.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "node"
+        },
+        "output": {
+         "stdout": "v24"
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "output-error",
+        "input": {
+         "command": "pnpm"
+        },
+        "errorText": "command not found"
+       },
+       {
+        "type": "source-url",
+        "sourceId": "source-1",
+        "url": "https://go.dev",
+        "title": "Go"
+       },
+       {
+        "type": "data-plan",
+        "id": "p",
+        "data": {
+         "n": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Node 24 is  installed.\n\nNot pnpm.",
+        "state": "done"
+       }
+      ]
+     }
+    ],
+    "status": "ready"
+   }
+  }
+ ],
+ "approved": [
+  {
+   "delay": 0,
+   "state": {
+    "messages": [],
+    "status": "ready"
+   }
+  },
+  {
+   "delay": 0,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     }
+    ],
+    "status": "submitted"
+   }
+  },
+  {
+   "delay": 600,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 400,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "approval-requested",
+        "input": {
+         "command": "rm"
+        },
+        "approval": {
+         "id": "approval-1"
+        }
+       }
+      ]
+     }
+    ],
+    "status": "ready"
+   }
+  },
+  {
+   "delay": 0,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "rm"
+        },
+        "output": {
+         "stdout": "ok"
+        },
+        "approval": {
+         "id": "approval-1",
+         "approved": true
+        }
+       },
+       {
+        "type": "step-start"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 600,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "rm"
+        },
+        "output": {
+         "stdout": "ok"
+        },
+        "approval": {
+         "id": "approval-1",
+         "approved": true
+        }
+       },
+       {
+        "type": "step-start"
+       },
+       {
+        "type": "text",
+        "text": "",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "rm"
+        },
+        "output": {
+         "stdout": "ok"
+        },
+        "approval": {
+         "id": "approval-1",
+         "approved": true
+        }
+       },
+       {
+        "type": "step-start"
+       },
+       {
+        "type": "text",
+        "text": "Removed ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "command": "rm"
+        },
+        "output": {
+         "stdout": "ok"
+        },
+        "approval": {
+         "id": "approval-1",
+         "approved": true
+        }
+       },
+       {
+        "type": "step-start"
+       },
+       {
+        "type": "text",
+        "text": "Removed it.",
+        "state": "done"
+       }
+      ]
+     }
+    ],
+    "status": "ready"
+   }
+  }
+ ],
+ "denied": [
+  {
+   "delay": 0,
+   "state": {
+    "messages": [],
+    "status": "ready"
+   }
+  },
+  {
+   "delay": 0,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     }
+    ],
+    "status": "submitted"
+   }
+  },
+  {
+   "delay": 600,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 400,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "approval-requested",
+        "input": {
+         "command": "rm"
+        },
+        "approval": {
+         "id": "approval-1"
+        }
+       }
+      ]
+     }
+    ],
+    "status": "ready"
+   }
+  },
+  {
+   "delay": 0,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-denied",
+        "input": {
+         "command": "rm"
+        },
+        "approval": {
+         "id": "approval-1",
+         "approved": false
+        }
+       },
+       {
+        "type": "step-start"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 600,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-denied",
+        "input": {
+         "command": "rm"
+        },
+        "approval": {
+         "id": "approval-1",
+         "approved": false
+        }
+       },
+       {
+        "type": "step-start"
+       },
+       {
+        "type": "text",
+        "text": "",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-denied",
+        "input": {
+         "command": "rm"
+        },
+        "approval": {
+         "id": "approval-1",
+         "approved": false
+        }
+       },
+       {
+        "type": "step-start"
+       },
+       {
+        "type": "text",
+        "text": "Left ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 20,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Clean up."
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "I should ask.",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-denied",
+        "input": {
+         "command": "rm"
+        },
+        "approval": {
+         "id": "approval-1",
+         "approved": false
+        }
+       },
+       {
+        "type": "step-start"
+       },
+       {
+        "type": "text",
+        "text": "Left it.",
+        "state": "done"
+       }
+      ]
+     }
+    ],
+    "status": "ready"
+   }
+  }
+ ],
+ "turns": [
+  {
+   "delay": 0,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "First reply",
+        "state": "done"
+       }
+      ]
+     }
+    ],
+    "status": "ready"
+   }
+  },
+  {
+   "delay": 0,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "First reply",
+        "state": "done"
+       }
+      ]
+     },
+     {
+      "id": "msg-3",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Two"
+       }
+      ]
+     }
+    ],
+    "status": "submitted"
+   }
+  },
+  {
+   "delay": 200,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "First reply",
+        "state": "done"
+       }
+      ]
+     },
+     {
+      "id": "msg-3",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Two"
+       }
+      ]
+     },
+     {
+      "id": "msg-4",
+      "role": "assistant",
+      "parts": []
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 100,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "First reply",
+        "state": "done"
+       }
+      ]
+     },
+     {
+      "id": "msg-3",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Two"
+       }
+      ]
+     },
+     {
+      "id": "msg-4",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 30,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "First reply",
+        "state": "done"
+       }
+      ]
+     },
+     {
+      "id": "msg-3",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Two"
+       }
+      ]
+     },
+     {
+      "id": "msg-4",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Second",
+        "state": "done"
+       }
+      ]
+     }
+    ],
+    "status": "ready"
+   }
+  }
+ ],
+ "error": [
+  {
+   "delay": 0,
+   "state": {
+    "messages": [],
+    "status": "ready"
+   }
+  },
+  {
+   "delay": 0,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 30,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Half ",
+        "state": "streaming"
+       }
+      ]
+     }
+    ],
+    "status": "streaming"
+   }
+  },
+  {
+   "delay": 30,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Half a",
+        "state": "done"
+       }
+      ]
+     }
+    ],
+    "status": "error",
+    "error": "Lost it"
+   }
+  }
+ ],
+ "transcript": [
+  {
+   "delay": 0,
+   "state": {
+    "messages": [
+     {
+      "id": "msg-1",
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "id": "msg-2",
+      "role": "assistant",
+      "parts": [
+       {
+        "type": "reasoning",
+        "text": "R",
+        "state": "done"
+       },
+       {
+        "type": "text",
+        "text": "T",
+        "state": "done"
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": {
+         "a": 1
+        },
+        "output": {
+         "b": 1
+        }
+       },
+       {
+        "type": "tool-run",
+        "toolCallId": "call-2",
+        "state": "output-error",
+        "input": {
+         "a": 2
+        },
+        "errorText": "no"
+       }
+      ]
+     }
+    ],
+    "status": "ready"
+   }
+  }
+ ]
+}
