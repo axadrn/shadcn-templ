@@ -116,7 +116,6 @@ const typesetDefaultFontsCss = `/* globals.css */
 
 templ Typeset() {
 	@layouts.AppLayout("Typeset", "Typography for markdown you don't control.") {
-		@modules.AnnouncementBar()
 		@modules.Navbar()
 		<link rel="stylesheet" href={ utils.ScriptURL("/assets/css/create-fonts.css") }/>
 		<script defer nonce={ templ.GetNonce(ctx) } src={ utils.ScriptURL("/assets/js/create-config.js") }></script>

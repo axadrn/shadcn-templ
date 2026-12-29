@@ -13,7 +13,6 @@ templ DocsLayout(title, description string, tocItems []modules.TableOfContentsIt
 	@AppLayout(title, description) {
 		@modules.TableOfContentsScript()
 		@modules.IframeThemeSync()
-		@modules.AnnouncementBar()
 		@modules.Navbar()
 		<main class="flex min-h-0 flex-1 flex-col">
 			<div class="container-wrapper flex flex-1 flex-col px-2">
@@ -34,7 +33,7 @@ templ DocsLayout(title, description string, tocItems []modules.TableOfContentsIt
 									</div>
 								}
 							</div>
-							<div class="sticky top-[calc(var(--header-height)+var(--announcement-height,0px)+1px)] z-30 ml-auto hidden h-[90svh] w-(--sidebar-width) flex-col gap-4 overflow-hidden overscroll-none pb-8 xl:flex">
+							<div class="sticky top-[calc(var(--header-height)+1px)] z-30 ml-auto hidden h-[90svh] w-(--sidebar-width) flex-col gap-4 overflow-hidden overscroll-none pb-8 xl:flex">
 								<div class="h-(--top-spacing) shrink-0"></div>
 								@templ.Fragment("toc") {
 									<div class="flex scroll-fade scrollbar-none flex-col gap-8 overflow-y-auto px-8" id="toc-container" hx-swap-oob="true">
@@ -44,7 +43,8 @@ templ DocsLayout(title, description string, tocItems []modules.TableOfContentsIt
 									</div>
 								}
 								<div class="hidden flex-1 flex-col gap-6 px-6 xl:flex">
-									@modules.TocAdCard()
+									@modules.GoilerplateCta()
+									@modules.MoinCta()
 								</div>
 							</div>
 						</div>

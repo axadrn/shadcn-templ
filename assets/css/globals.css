@@ -725,18 +725,12 @@
   }
   :root {
     --header-height: calc(var(--spacing) * 14);
-    --announcement-height: calc(var(--spacing) * 10);
   }
   /* Anchor jumps clear the sticky header; typeset's scroll-margin adds the
      air. No scroll-smooth, shadcn jumps instantly. */
   html {
-    scroll-padding-top: calc(var(--header-height) + var(--announcement-height, 0px));
+    scroll-padding-top: var(--header-height);
     @apply overscroll-y-none;
-  }
-  /* Without the announcement bar, closed or never there, nothing makes
-     room for it. */
-  html:not(:has([data-announcement])) {
-    --announcement-height: 0px;
   }
   body {
     /* shadcn sets bg/text via layout.tsx className; we own it here. */

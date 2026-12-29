@@ -31,7 +31,6 @@ templ IndexPage() {
 	// cascade and they leak back in (visibly: a band under the card footers).
 	{{ cardsHTML, cardsErr := modules.InlinedStyleHTML(ctx, CardsDemo(), "base-rhea") }}
 	@layouts.AppLayout(indexTitle, indexDescription) {
-		@modules.AnnouncementBar()
 		@modules.Navbar()
 		// app/(app)/layout.tsx's <main> plus page.tsx's root div.
 		<main class="flex min-h-0 flex-1 flex-col">
