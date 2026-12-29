@@ -60,7 +60,9 @@ templ Collapsible(props ...Props) {
 	{{ open := initialOpen(p) }}
 	{{ ctx = context.WithValue(ctx, stateKey, ctxState{id: p.ID, open: open, controlled: p.Open != nil, disabled: p.Disabled}) }}
 	<div
-		data-slot="collapsible"
+		if _, ok := p.Attributes["data-slot"]; !ok {
+			data-slot="collapsible"
+		}
 		data-open?={ open }
 		data-closed?={ !open }
 		data-disabled?={ p.Disabled }
@@ -111,7 +113,9 @@ templ Content(props ...ContentProps) {
 	{{ s := state(ctx) }}
 	<div
 		id={ s.id }
-		data-slot="collapsible-content"
+		if _, ok := p.Attributes["data-slot"]; !ok {
+			data-slot="collapsible-content"
+		}
 		data-open?={ s.open }
 		data-closed?={ !s.open }
 		hidden?={ !s.open }

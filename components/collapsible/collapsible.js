@@ -1,8 +1,10 @@
 (function () {
   "use strict";
 
-  const ROOT = '[data-slot="collapsible"]';
-  const PANEL = '[data-slot="collapsible-content"]';
+  // A component built on Collapsible passes a slot of its own ending in the
+  // part's name, like trace-collapsible.
+  const ROOT = '[data-slot$="collapsible"]';
+  const PANEL = '[data-slot$="collapsible-content"]';
 
   function panelFor(trigger) {
     return document.getElementById(trigger.getAttribute("data-templ-controls") || "");
@@ -13,7 +15,7 @@
   // collapsible without a panel still has its own trigger slot.
   function isTrigger(el) {
     const panel = panelFor(el);
-    return panel ? panel.matches(PANEL) : el.matches('[data-slot="collapsible-trigger"]');
+    return panel ? panel.matches(PANEL) : el.matches('[data-slot$="collapsible-trigger"]');
   }
 
   function triggerOf(target) {
