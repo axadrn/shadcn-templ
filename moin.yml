@@ -1,0 +1,14 @@
+app: shadcn-templ
+server: prod-01
+build: compose
+build_file: compose.yml
+domains:
+  - shadcn-templ.com
+  - www.shadcn-templ.com
+  - templui.io
+  - www.templui.io
+  - v1.shadcn-templ.com
+backups: off
+follow:
+  repo: git@github.com:axadrn/shadcn-templ.git
+  branch: main

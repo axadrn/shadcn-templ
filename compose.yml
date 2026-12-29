@@ -1,6 +1,6 @@
 services:
   app:
-    image: ghcr.io/axadrn/shadcn-templ:latest
+    image: ghcr.io/axadrn/shadcn-templ:${MOIN_COMMIT}
     expose: ["8090"]
     environment:
       GO_ENV: production
