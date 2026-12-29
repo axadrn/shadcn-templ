@@ -1249,8 +1249,6 @@
         const touch = event.touches[0];
         const vertical = axisIsY(viewport);
         const direction = directionOf(viewport);
-        const snap = snapStateOf(viewport);
-        const snapActive = Boolean(snap && vertical && snap.resolved.length > 0);
         const axisDelta = vertical
           ? touch.clientY - touchState.lastY
           : touch.clientX - touchState.lastX;
@@ -1289,12 +1287,12 @@
         if (touchState.scrollTarget) {
           // Scrolling content owns the gesture until the scroller sits at the
           // dismiss edge and the finger moves toward dismiss; then the drawer
-          // claims it (canSwipeFromScrollEdgeOnMove). With snap points, any
-          // vertical move from the edge may snap, so both directions claim.
+          // claims it (canSwipeFromScrollEdgeOnMove), with or without snap
+          // points.
           if (touchState.allowSwipe !== true && axisDelta !== 0) {
             touchState.allowSwipe =
               event.cancelable &&
-              (snapActive || movingTowardDismiss(direction, axisDelta)) &&
+              movingTowardDismiss(direction, axisDelta) &&
               atDismissEdge(touchState.scrollTarget, direction);
           }
           if (touchState.allowSwipe !== true) return;
