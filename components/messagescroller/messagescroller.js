@@ -307,7 +307,7 @@
       const scrollTop = r.viewport?.scrollTop ?? 0;
       const scrolledUp = scrollTop < r.lastScrollTop - SCROLL_POSITION_EPSILON;
       r.lastScrollTop = scrollTop;
-      if (props.autoScroll && !scrollable.end && r.mode !== "settling-jump" && r.mode !== "anchored-to-message") {
+      if (props.autoScroll && !scrollable.end && r.spacerHeight === 0 && r.mode !== "settling-jump" && r.mode !== "anchored-to-message") {
         r.mode = "following-bottom";
       } else if (r.mode === "following-bottom" && scrollable.end && scrolledUp && !r.autoscrolling) {
         r.mode = "free-scrolling";
@@ -603,6 +603,38 @@
       capturePrependAnchor();
     }
 
+    // A manual scroll during an anchored streaming turn releases the anchor and
+    // strands the reserved tail spacer. Drain it as the reply grows or as the
+    // reader scrolls into it, without moving the reader, and hand back to
+    // following once it is used up. Recomputed from absolute geometry on every
+    // event, so inertial scrolling converges. Skipped while a programmatic
+    // scroll is in flight: those paths consume the spacer themselves. Returns
+    // true when the view handed off to following.
+    function drainReleasedSpacer() {
+      if (
+        !props.autoScroll ||
+        r.spacerHeight <= 0 ||
+        r.mode === "following-bottom" ||
+        r.mode === "anchored-to-message" ||
+        r.mode === "settling-jump" ||
+        r.autoscrolling
+      )
+        return false;
+      const { viewport, content } = r;
+      if (!viewport || !content) return false;
+      const contentBottom = getContentBottom(content, r.spacer, viewport);
+      const viewportBottom = viewport.scrollTop + viewport.clientHeight;
+      // The reader is above the spacer: leave it untouched.
+      if (viewportBottom - contentBottom <= 0) return false;
+      const next = Math.max(0, contentBottom + r.spacerHeight - viewportBottom);
+      if (next === 0) {
+        scrollToEnd({ behavior: "auto" });
+        return true;
+      }
+      setTailSpacerHeight(next);
+      return false;
+    }
+
     function handleResize() {
       if (r.mode === "following-bottom" && props.autoScroll) {
         scrollToEnd({ behavior: "auto" });
@@ -613,6 +645,7 @@
         if (props.autoScroll && previousSpacerHeight > 0 && r.spacerHeight === 0) scrollToEnd({ behavior: "auto" });
         return;
       }
+      if (drainReleasedSpacer()) return;
       scheduleStateCommit();
       scheduleVisibilitySync();
     }
@@ -665,6 +698,7 @@
     }
 
     function syncAfterScroll() {
+      drainReleasedSpacer();
       commitScrollState();
       scheduleVisibilitySync();
       capturePrependAnchor();

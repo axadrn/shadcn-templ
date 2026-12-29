@@ -878,6 +878,69 @@ const suites = {
       await p.close();
     }
   },
+  // The two browser tests of upstream's message scroller for a tail spacer a
+  // manual scroll released (shadcn-ui/ui 4aaea19d), on its test thread.
+  async messagescroller() {
+    const p = await page("/preview/marker-demo");
+    const thread = () => p.evaluate(() => {
+      document.querySelector("#thread")?.remove();
+      const item = (id, height = 80, anchor = false) => {
+        const el = document.createElement("div");
+        Object.assign(el.dataset, { slot: "message-scroller-item", messageId: id, scrollAnchor: String(anchor) });
+        el.style.cssText = `height:${height}px;flex:none`;
+        el.textContent = id;
+        return el;
+      };
+      const root = document.createElement("div");
+      root.id = "thread";
+      root.innerHTML = `<div data-slot="message-scroller" data-templ-auto-scroll><div data-slot="message-scroller-viewport" tabindex="0" style="height:200px;overflow-y:auto"><div data-slot="message-scroller-content" style="display:flex;flex-direction:column"><div aria-hidden="true" data-message-scroller-spacer hidden></div></div></div></div>`;
+      const content = root.querySelector('[data-slot="message-scroller-content"]');
+      window.__add = (...args) => content.lastElementChild.before(item(...args));
+      for (let i = 0; i < 6; i++) window.__add(`m${i}`);
+      document.body.append(root);
+    });
+    const settle = () => p.waitForTimeout(300);
+    const state = () => p.evaluate(() => {
+      const v = document.querySelector('#thread [data-slot="message-scroller-viewport"]');
+      const turn = v.querySelector('[data-message-id="new-user"]');
+      return {
+        top: v.scrollTop,
+        toBottom: v.scrollHeight - v.clientHeight - v.scrollTop,
+        turn: turn && turn.getBoundingClientRect().top - v.getBoundingClientRect().top,
+        spacer: !v.querySelector("[data-message-scroller-spacer]").hidden,
+      };
+    });
+    const placeTurn = () => p.evaluate(() => { window.__add("new-user", 80, true); window.__add("new-assistant", 20); });
+
+    await thread(); await settle();
+    assert.ok((await state()).toBottom <= 1, "opens at the end");
+    await placeTurn(); await settle();
+    let s = await state();
+    assert.ok(s.turn <= 65, `the turn sits at the reading line, not at ${s.turn}`);
+    assert.ok(s.spacer, "the spacer holds the room below the turn");
+
+    // A manual scroll releases the anchor, the reply grows into the spacer.
+    await p.evaluate(() => {
+      const v = document.querySelector('#thread [data-slot="message-scroller-viewport"]');
+      v.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 20 }));
+      v.scrollTop += 20;
+    });
+    await settle();
+    const released = (await state()).top;
+    await p.evaluate(() => { document.querySelector('#thread [data-message-id="new-assistant"]').style.height = "200px"; });
+    await settle();
+    assert.equal((await state()).top, released, "the reader keeps their place while the reply grows");
+    await p.evaluate(() => { const v = document.querySelector('#thread [data-slot="message-scroller-viewport"]'); v.scrollTop = v.scrollHeight; });
+    await settle();
+    s = await state();
+    assert.ok(s.toBottom <= 1 && !s.spacer, `the drain ends at the bottom: ${JSON.stringify(s)}`);
+    // Following again: more reply keeps the end in view.
+    await p.evaluate(() => { document.querySelector('#thread [data-message-id="new-assistant"]').style.height = "320px"; });
+    await settle();
+    s = await state();
+    assert.ok(s.toBottom <= 1, `follows after the drain: ${JSON.stringify(s)}`);
+    await p.close();
+  },
 };
 
 for (const [name, fn] of Object.entries(suites)) {
