@@ -102,8 +102,9 @@ templ BaseLayout(title, description string) {
 			document.body.addEventListener('htmx:after:swap', (e) => {
 				// Scroll to top after content swap. The page scrolls on the
 				// body since the docs layout rework, not on #main-content.
-				const target = e.detail.ctx.target;
-				if (target && target.id === 'main-content') {
+				// Back and forward keep the position the browser restored.
+				const { target, request } = e.detail.ctx;
+				if (target && target.id === 'main-content' && !request.headers['HX-History-Restore-Request']) {
 					window.scrollTo({ top: 0, behavior: 'instant' });
 				}
 			});

@@ -25,7 +25,6 @@ templ ComponentDoc(page *service.ComponentDocPage, prev, next PagerLink) {
 		page.Description,
 		page.TOC,
 	) {
-		@modules.DocsCodeToggleScript()
 		// shadcn's docs column: header and content are siblings in a gap-6
 		// flex column (app/(app)/docs/[[...slug]]/page.tsx line 96).
 		<div class="flex w-full flex-1 flex-col gap-6">

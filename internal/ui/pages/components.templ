@@ -51,6 +51,7 @@ templ componentsGrid(onlyNew bool, showNewIndicator bool) {
 						<a
 							href={ templ.SafeURL(link.Href) }
 							class="inline-flex items-center gap-2 text-lg font-medium underline-offset-4 hover:underline md:text-base"
+							{ modules.DocsNavAttributes(link.Href, templ.Attributes{})... }
 						>
 							{ link.Text }
 							if showNewIndicator && shared.PageIsNew(link.Href) {

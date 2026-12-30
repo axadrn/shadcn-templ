@@ -210,10 +210,11 @@ templ DocsPageHeader(title, description, prevHref, nextHref string) {
 templ pagerArrow(href string, next bool) {
 	if href != "" {
 		@button.Button(button.Props{
-			Variant: button.VariantSecondary,
-			Size:    button.SizeIconSm,
-			Class:   "size-8 shadow-none md:size-7",
-			Href:    href,
+			Variant:    button.VariantSecondary,
+			Size:       button.SizeIconSm,
+			Class:      "size-8 shadow-none md:size-7",
+			Href:       href,
+			Attributes: DocsNavAttributes(href, templ.Attributes{}),
 		}) {
 			if next {
 				@icon.ArrowRight()
@@ -312,7 +313,7 @@ func docsMarkdownHref(ctx context.Context) string {
 templ DocsPager(prevTitle, prevHref, nextTitle, nextHref string) {
 	<div class="mt-12 flex items-center justify-between">
 		if prevHref != "" {
-			@button.Button(button.Props{Variant: button.VariantSecondary, Href: prevHref}) {
+			@button.Button(button.Props{Variant: button.VariantSecondary, Href: prevHref, Attributes: DocsNavAttributes(prevHref, templ.Attributes{})}) {
 				@icon.ArrowLeft()
 				{ prevTitle }
 			}
@@ -320,7 +321,7 @@ templ DocsPager(prevTitle, prevHref, nextTitle, nextHref string) {
 			<span></span>
 		}
 		if nextHref != "" {
-			@button.Button(button.Props{Variant: button.VariantSecondary, Href: nextHref}) {
+			@button.Button(button.Props{Variant: button.VariantSecondary, Href: nextHref, Attributes: DocsNavAttributes(nextHref, templ.Attributes{})}) {
 				{ nextTitle }
 				@icon.ArrowRight()
 			}
@@ -403,6 +404,7 @@ templ LinkedCard(href, class string) {
 		href={ templ.SafeURL(href) }
 		data-not-typeset
 		class={ utils.CN("flex w-full flex-col items-center rounded-2xl bg-surface p-6 text-surface-foreground transition-colors hover:bg-surface/80 sm:p-10", class) }
+		{ DocsNavAttributes(href, templ.Attributes{})... }
 	>
 		{ children... }
 	</a>

@@ -13,6 +13,7 @@ templ DocsLayout(title, description string, tocItems []modules.TableOfContentsIt
 	@AppLayout(title, description) {
 		@modules.TableOfContentsScript()
 		@modules.IframeThemeSync()
+		@modules.DocsCodeToggleScript()
 		@modules.Navbar()
 		<main class="flex min-h-0 flex-1 flex-col">
 			<div class="container-wrapper flex flex-1 flex-col px-2">
@@ -25,7 +26,9 @@ templ DocsLayout(title, description string, tocItems []modules.TableOfContentsIt
 					@modules.Sidebar()
 					<div class="h-full w-full">
 						<div data-slot="docs" class="flex scroll-mt-24 items-stretch pb-8 text-[1.05rem] sm:text-[15px] xl:w-full">
-							<div class="flex min-w-0 flex-1 flex-col" id="main-content">
+							// hx-history-elt: back and forward swap the content only, like the
+							// links. Without it htmx swaps the body and runs its scripts again.
+							<div class="flex min-w-0 flex-1 flex-col" id="main-content" hx-history-elt>
 								@templ.Fragment("content") {
 									<div class="h-(--top-spacing) shrink-0"></div>
 									<div class="mx-auto flex w-full max-w-160 min-w-0 flex-1 flex-col gap-6 px-4 py-6 text-foreground md:px-0 lg:py-8 dark:text-foreground">

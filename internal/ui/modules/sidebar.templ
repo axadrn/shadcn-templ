@@ -75,10 +75,8 @@ templ Sidebar() {
 // docs-sidebar.tsx: a page that was open before gets its scroll position back,
 // any other page scrolls its item to the middle when it is out of view. The
 // sidebar sits outside the swapped fragment, so data-active follows the pushed
-// URL here too (their usePathname). Links in the page content load the whole
-// page where Next keeps the sidebar mounted: it starts from the stored position,
-// so it does not jump. The script runs before the first paint, which is what
-// their DOCS_SIDEBAR_SCROLL_RESTORE_SCRIPT is for.
+// URL here too (their usePathname). The script runs before the first paint, which is what their
+// DOCS_SIDEBAR_SCROLL_RESTORE_SCRIPT is for.
 templ docsSidebarScript() {
 	<script nonce={ templ.GetNonce(ctx) }>
 		(() => {
@@ -151,16 +149,15 @@ templ docsSidebarScript() {
 			}
 
 			const stored = read();
-			if (stored) container.scrollTop = stored.scrollTop;
-			if (stored?.pathname !== location.pathname) follow();
+			if (stored?.pathname === location.pathname) {
+				container.scrollTop = stored.scrollTop;
+			} else {
+				follow();
+			}
 
 			let pathname = location.pathname;
 			container.addEventListener('scroll', save, { passive: true });
-			document.addEventListener('htmx:after:swap', function onSwap() {
-				if (!container.isConnected) {
-					document.removeEventListener('htmx:after:swap', onSwap);
-					return;
-				}
+			document.addEventListener('htmx:after:swap', () => {
 				if (pathname === location.pathname) return;
 				pathname = location.pathname;
 				markActive();
@@ -191,7 +188,7 @@ templ docsSidebarLink(link shared.SideLink, active bool) {
 	@sidebar.MenuButton(sidebar.MenuButtonProps{
 		Href:  link.Href,
 		Class: "relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48",
-		Attributes: docsNavAttributes(link.Href, templ.Attributes{
+		Attributes: DocsNavAttributes(link.Href, templ.Attributes{
 			"data-active": strconv.FormatBool(active),
 		}),
 	}) {
@@ -203,9 +200,11 @@ templ docsSidebarLink(link shared.SideLink, active bool) {
 	}
 }
 
-// docsNavAttributes adds the fragment swap wiring to a docs link. Links that
+// DocsNavAttributes adds the fragment swap wiring to a docs link, the pendant
+// of next/link: the links that are a Link in the reference have it, a plain
+// link in the text loads the page like theirs. Links that
 // leave the docs shell (llms.txt) navigate normally.
-func docsNavAttributes(href string, attrs templ.Attributes) templ.Attributes {
+func DocsNavAttributes(href string, attrs templ.Attributes) templ.Attributes {
 	if !strings.HasPrefix(href, "/docs") {
 		return attrs
 	}
