@@ -68,12 +68,14 @@ clicks.forEach((selector, i) => {
   const painted = (states) => states.filter((s, j) => j === 0 || j === states.length - 1 || states[j + 1].at - s.at > 8);
   const [x, y] = [painted(a.plays[i]), painted(b.plays[i])];
   // A frame may be missing on either side, the order may not differ.
-  const inY = new Map(y.map((s, j) => [s.html, j]));
+  // A replay that ends where it began shows its first state twice.
+  const inY = new Map(y.map((s) => [s.html, []]));
+  y.forEach((s) => inY.get(s.html).push(s.at));
   const shared = x.filter((s) => inY.has(s.html));
   const onlyA = x.filter((s) => !inY.has(s.html));
   const setX = new Set(x.map((s) => s.html));
   const onlyB = y.filter((s) => !setX.has(s.html));
-  const drift = Math.max(0, ...shared.map((s) => Math.abs(s.at - y[inY.get(s.html)].at)));
+  const drift = Math.max(0, ...shared.map((s) => Math.min(...inY.get(s.html).map((at) => Math.abs(s.at - at)))));
   const same = x.at(-1).html === y.at(-1).html;
   const ok = same && drift <= TIME_TOLERANCE && onlyA.length <= x.length * 0.1 && onlyB.length <= y.length * 0.1;
   if (!ok) fail++;

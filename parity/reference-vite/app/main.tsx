@@ -1,6 +1,7 @@
 import * as React from "react"
 import { hydrateRoot } from "react-dom/client"
 import { renderToString } from "react-dom/server.browser"
+import { NuqsAdapter } from "nuqs/adapters/react"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ActiveThemeProvider } from "@/components/active-theme"
 import { TooltipProvider as BaseTooltipProvider } from "@/registry/bases/base/ui/tooltip"
@@ -31,16 +32,21 @@ if (!load) {
   const tree = (
     <ThemeProvider>
       <ActiveThemeProvider>
-        <BaseTooltipProvider delay={0}>
-          <RadixTooltipProvider delayDuration={0}>
-            <Example />
-            <Toaster position="top-center" />
-            <BaseToaster />
-          </RadixTooltipProvider>
-        </BaseTooltipProvider>
+        <NuqsAdapter>
+          <BaseTooltipProvider delay={0}>
+            <RadixTooltipProvider delayDuration={0}>
+              <Example />
+              <Toaster position="top-center" />
+              <BaseToaster />
+            </RadixTooltipProvider>
+          </BaseTooltipProvider>
+        </NuqsAdapter>
       </ActiveThemeProvider>
     </ThemeProvider>
   )
+  // next/font preloads the fonts: text must not reflow after the first layout,
+  // a message scroller that opened at its end would no longer be there.
+  await Promise.all([document.fonts.load('16px "Geist"'), document.fonts.load('16px "Geist Mono"')])
   document.body.innerHTML = renderToString(tree)
   hydrateRoot(document.body, tree)
 }
