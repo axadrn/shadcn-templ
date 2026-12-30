@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -78,10 +79,16 @@ func parseErr(t *testing.T, rawQuery string) string {
 }
 
 func TestParseDesignSystemConfig(t *testing.T) {
-	// preset=b0 is the all-defaults v2 code.
+	// preset=b0 is the all-defaults v2 code of the codec, whose first style
+	// is nova. /create's DEFAULT_CONFIG differs from it in the style only.
 	c := mustParse(t, "preset=b0")
-	if c != DefaultConfig {
-		t.Errorf("preset=b0 = %+v, want DEFAULT_CONFIG %+v", c, DefaultConfig)
+	want := DefaultConfig
+	want.Style = "nova"
+	if c != want {
+		t.Errorf("preset=b0 = %+v, want %+v", c, want)
+	}
+	if c = mustParse(t, "preset="+DefaultPresetCode); c != DefaultConfig || c.Style != "rhea" {
+		t.Errorf("preset=%s = %+v, want DEFAULT_CONFIG %+v", DefaultPresetCode, c, DefaultConfig)
 	}
 
 	// bIkeymG differs from the default only in the style (vega), verified
@@ -512,6 +519,30 @@ func TestBuildStyleItemCachesFontHeadingSeparately(t *testing.T) {
 				t.Error("font-heading options returned identical cached content")
 			}
 		})
+	}
+}
+
+func TestStylesHandlerServesStyleCatalog(t *testing.T) {
+	get := func(style string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodGet, "/r/styles/"+style+"/registry.json", nil)
+		request.SetPathValue("style", style)
+		request.SetPathValue("file", "registry.json")
+		response := httptest.NewRecorder()
+		StylesHandler().ServeHTTP(response, request)
+		return response
+	}
+	for _, style := range StyleNames() {
+		response := get(style)
+		var catalog struct{ Items []Item }
+		if err := json.Unmarshal(response.Body.Bytes(), &catalog); err != nil || response.Code != http.StatusOK {
+			t.Fatalf("%s: status %d, %v", style, response.Code, err)
+		}
+		if !slices.ContainsFunc(catalog.Items, func(item Item) bool { return item.Name == "button" }) {
+			t.Errorf("%s: button is missing", style)
+		}
+	}
+	if code := get("base-bogus").Code; code != http.StatusNotFound {
+		t.Errorf("unknown style: status %d", code)
 	}
 }
 

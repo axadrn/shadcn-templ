@@ -112,8 +112,18 @@ func GetItem(registryURL, style, nameOrURL string, query url.Values) (*Item, err
 // GetIndex fetches the registry index (r/registry.json), the
 // getShadcnRegistryIndex pendant.
 func GetIndex(registryURL string) (*Index, error) {
+	return fetchIndex(registryURL + "/r/registry.json")
+}
+
+// GetStyleIndex fetches the catalog of one style
+// (r/styles/<style>/registry.json), the getRegistry("@shadcn") pendant.
+func GetStyleIndex(registryURL, style string) (*Index, error) {
+	return fetchIndex(ItemURL(registryURL, style, "registry", nil))
+}
+
+func fetchIndex(rawURL string) (*Index, error) {
 	var index Index
-	if err := fetchJSON(registryURL+"/r/registry.json", &index); err != nil {
+	if err := fetchJSON(rawURL, &index); err != nil {
 		return nil, err
 	}
 	return &index, nil

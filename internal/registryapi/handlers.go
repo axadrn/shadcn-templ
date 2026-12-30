@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/axadrn/shadcn-templ/v2/internal/inliner"
+	"github.com/axadrn/shadcn-templ/v2/internal/registry"
 )
 
 // writeJSON serializes like NextResponse.json: no HTML escaping, no
@@ -68,7 +69,7 @@ func InitHandler() http.Handler {
 }
 
 // StylesHandler serves GET /r/styles/{style}/{file} where file is
-// index.json or <component>.json. Unknown style or component is a 404 like
+// index.json, registry.json (the catalog of the style) or <component>.json. Unknown style or component is a 404 like
 // the live registry.
 func StylesHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -88,6 +89,17 @@ func StylesHandler() http.Handler {
 				return
 			}
 			writeJSON(w, http.StatusOK, item)
+			return
+		}
+
+		// Every style has every item, so the catalog is the source registry.
+		if name == "registry" {
+			if _, ok := splitStyleName(styleName); !ok {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.Write(registry.JSON())
 			return
 		}
 

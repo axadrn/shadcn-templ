@@ -71,7 +71,11 @@ func RunAdd(components []string, opts AddOptions) error {
 		if len(components) > 0 {
 			return fmt.Errorf("--all cannot be combined with component names")
 		}
-		components, err = allComponentNames(registryURL)
+		workspace, err := utils.GetWorkspaceConfig(config)
+		if err != nil {
+			return err
+		}
+		components, err = allComponentNames(registryURL, workspace.UI.Style)
 		if err != nil {
 			return err
 		}
@@ -87,11 +91,11 @@ func RunAdd(components []string, opts AddOptions) error {
 	})
 }
 
-// allComponentNames lists the registry:ui items of the registry index.
-func allComponentNames(registryURL string) ([]string, error) {
-	index, err := registry.GetIndex(registryURL)
+// allComponentNames lists the registry:ui items available for a style.
+func allComponentNames(registryURL, style string) ([]string, error) {
+	index, err := registry.GetStyleIndex(registryURL, style)
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch registry index: %w", err)
+		return nil, fmt.Errorf("failed to fetch the components of style %s: %w", style, err)
 	}
 	var names []string
 	for _, item := range index.Items {
