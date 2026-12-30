@@ -1,0 +1,247 @@
+package demo
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/alertdialog"
+	"github.com/axadrn/shadcn-templ/v2/components/badge"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/buttongroup"
+	"github.com/axadrn/shadcn-templ/v2/components/card"
+	"github.com/axadrn/shadcn-templ/v2/components/checkbox"
+	"github.com/axadrn/shadcn-templ/v2/components/dropdownmenu"
+	"github.com/axadrn/shadcn-templ/v2/components/field"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/inputgroup"
+	"github.com/axadrn/shadcn-templ/v2/components/item"
+	"github.com/axadrn/shadcn-templ/v2/components/radiogroup"
+	"github.com/axadrn/shadcn-templ/v2/components/slider"
+	switchcomp "github.com/axadrn/shadcn-templ/v2/components/switch"
+	"github.com/axadrn/shadcn-templ/v2/components/textarea"
+)
+
+var demoVariables = []string{
+	"--background",
+	"--foreground",
+	"--primary",
+	"--secondary",
+	"--muted",
+	"--accent",
+	"--border",
+	"--chart-1",
+	"--chart-2",
+	"--chart-3",
+	"--chart-4",
+	"--chart-5",
+}
+
+var demoIcons = []func(...icon.Props) templ.Component{
+	icon.Copy,
+	icon.CircleAlert,
+	icon.Trash,
+	icon.Share,
+	icon.ShoppingBag,
+	icon.Ellipsis,
+	icon.LoaderCircle,
+	icon.Plus,
+	icon.Minus,
+	icon.ArrowLeft,
+	icon.ArrowRight,
+	icon.Check,
+	icon.ChevronDown,
+	icon.ChevronRight,
+	icon.Search,
+	icon.Settings,
+}
+
+templ Demo() {
+	<div class="flex min-h-screen w-full flex-col items-center justify-center bg-muted p-4 sm:p-6 lg:p-12 dark:bg-background">
+		<div class="grid max-w-3xl gap-4 sm:grid-cols-2">
+			<div class="flex flex-col gap-4">
+				@card.Card() {
+					@card.Header() {
+						@card.Title() {
+							Style Overview
+						}
+						@card.Description(card.DescriptionProps{Class: "line-clamp-2"}) {
+							Designers love packing quirky glyphs into test phrases. This is
+							a preview of the typography styles.
+						}
+					}
+					@card.Content() {
+						<div class="grid grid-cols-6 gap-3">
+							for _, variable := range demoVariables {
+								<div class="flex flex-col flex-wrap items-center gap-2">
+									<div
+										class="relative aspect-square w-full rounded-lg bg-(--color) after:absolute after:inset-0 after:rounded-lg after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten"
+										style={ templ.SafeCSS("--color: var(" + variable + ")") }
+									></div>
+									<div class="hidden max-w-14 truncate font-mono text-[0.60rem] md:block">
+										{ variable }
+									</div>
+								</div>
+							}
+						</div>
+					}
+				}
+				@card.Card() {
+					@card.Content() {
+						<div class="grid grid-cols-8 place-items-center gap-4">
+							for _, demoIcon := range demoIcons {
+								@card.Card(card.Props{Class: "flex size-8 items-center justify-center p-0 shadow-none *:[svg]:size-4"}) {
+									@demoIcon()
+								}
+							}
+						</div>
+					}
+				}
+			</div>
+			<div class="flex flex-col gap-4">
+				@card.Card(card.Props{Class: "w-full"}) {
+					@card.Content(card.ContentProps{Class: "flex flex-col gap-6"}) {
+						<div class="flex flex-col gap-4">
+							<div class="flex flex-wrap gap-2">
+								@button.Button() {
+									Button
+								}
+								@button.Button(button.Props{Variant: button.VariantSecondary}) {
+									Secondary
+								}
+								@button.Button(button.Props{Variant: button.VariantOutline}) {
+									Outline
+								}
+								@button.Button(button.Props{Variant: button.VariantGhost}) {
+									Ghost
+								}
+							</div>
+							@item.Item(item.Props{Variant: item.VariantOutline}) {
+								@item.Content() {
+									@item.Title() {
+										Two-factor authentication
+									}
+									@item.Description(item.DescriptionProps{Class: "text-pretty xl:hidden 2xl:block"}) {
+										Verify via email or phone number.
+									}
+								}
+								@item.Actions(item.ActionsProps{Class: "hidden md:flex"}) {
+									@button.Button(button.Props{Size: button.SizeSm, Variant: button.VariantSecondary}) {
+										Enable
+									}
+								}
+							}
+						</div>
+						@slider.Slider(slider.Props{DefaultValue: []float64{500}, Max: 1000, Min: 0, Step: 10, Class: "flex-1", Attributes: templ.Attributes{"aria-label": "Slider"}})
+						@field.Group() {
+							@field.Field() {
+								@inputgroup.InputGroup() {
+									@inputgroup.Input(inputgroup.InputProps{Placeholder: "Name"})
+									@inputgroup.Addon(inputgroup.AddonProps{Align: inputgroup.AlignInlineEnd}) {
+										@inputgroup.Text() {
+											@icon.Search()
+										}
+									}
+								}
+							}
+							@field.Field(field.Props{Class: "flex-1"}) {
+								@textarea.Textarea(textarea.Props{Placeholder: "Message", Class: "resize-none"})
+							}
+						}
+						<div class="flex items-center gap-2">
+							<div class="flex gap-2">
+								@badge.Badge() {
+									Badge
+								}
+								@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+									Secondary
+								}
+								@badge.Badge(badge.Props{Variant: badge.VariantOutline}) {
+									Outline
+								}
+							</div>
+							@radiogroup.RadioGroup(radiogroup.Props{DefaultValue: "apple", Class: "ml-auto flex w-fit gap-3"}) {
+								@radiogroup.Item(radiogroup.ItemProps{Value: "apple"})
+								@radiogroup.Item(radiogroup.ItemProps{Value: "banana"})
+							}
+							<div class="flex gap-3">
+								@checkbox.Checkbox(checkbox.Props{DefaultChecked: true})
+								@checkbox.Checkbox()
+							</div>
+						</div>
+						<div class="flex items-center gap-4">
+							@alertdialog.AlertDialog() {
+								@button.Button(button.Props{Variant: button.VariantOutline, Attributes: alertdialog.Trigger(ctx)}) {
+									<span class="hidden md:block">Alert Dialog</span>
+									<span class="block md:hidden">Dialog</span>
+								}
+								@alertdialog.Content(alertdialog.ContentProps{Size: alertdialog.SizeSm}) {
+									@alertdialog.Header() {
+										@alertdialog.Title() {
+											Allow accessory to connect?
+										}
+										@alertdialog.Description() {
+											Do you want to allow the USB accessory to connect to this device and your data?
+										}
+									}
+									@alertdialog.Footer() {
+										@alertdialog.Cancel() {
+											Don't allow
+										}
+										@alertdialog.Action() {
+											Allow
+										}
+									}
+								}
+							}
+							@buttongroup.ButtonGroup() {
+								@button.Button(button.Props{Variant: button.VariantOutline}) {
+									Button Group
+								}
+								@dropdownmenu.DropdownMenu() {
+									@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeIcon, Attributes: dropdownmenu.Trigger(ctx)}) {
+										@icon.ChevronUp()
+									}
+									@dropdownmenu.Content(dropdownmenu.ContentProps{Align: dropdownmenu.AlignEnd, Side: dropdownmenu.SideTop, Class: "w-fit"}) {
+										@dropdownmenu.Group() {
+											@dropdownmenu.Label() {
+												Quick Actions
+											}
+											@dropdownmenu.Item() {
+												Mute Conversation
+											}
+											@dropdownmenu.Item() {
+												Mark as Read
+											}
+											@dropdownmenu.Item() {
+												Block User
+											}
+										}
+										@dropdownmenu.Separator()
+										@dropdownmenu.Group() {
+											@dropdownmenu.Label() {
+												Conversation
+											}
+											@dropdownmenu.Item() {
+												Share Conversation
+											}
+											@dropdownmenu.Item() {
+												Copy Conversation
+											}
+											@dropdownmenu.Item() {
+												Report Conversation
+											}
+										}
+										@dropdownmenu.Separator()
+										@dropdownmenu.Group() {
+											@dropdownmenu.Item(dropdownmenu.ItemProps{Variant: dropdownmenu.ItemVariantDestructive}) {
+												Delete Conversation
+											}
+										}
+									}
+								}
+							}
+							@switchcomp.Switch(switchcomp.Props{DefaultChecked: true, Class: "ml-auto"})
+						</div>
+					}
+				}
+			</div>
+		</div>
+	</div>
+}

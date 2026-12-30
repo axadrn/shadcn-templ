@@ -1,4 +1,4 @@
-/* shadcn/tailwind.css - vendored 1:1 from shadcn@4.16.0 dist/tailwind.css */
+/* shadcn/tailwind.css - vendored 1:1 from shadcn@4.24.1 dist/tailwind.css */
 @theme inline {
   @keyframes accordion-down {
     from {
@@ -584,6 +584,12 @@
   &:where([dir="rtl"], [dir="rtl"] *) {
     animation-direction: reverse;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
 }
 
 @utility shimmer-once {
@@ -621,6 +627,8 @@
   --shimmer-angle: calc(--value(integer) * 1deg);
 }
 
+/* Kept for backwards compatibility. Unlayered, so it still wins over other
+   utilities on a plain .shimmer element. Variants are handled in the utility. */
 @media (prefers-reduced-motion: reduce) {
   .shimmer {
     animation: none;

@@ -547,6 +547,11 @@ func docsPagerLinks(href string) (pages.PagerLink, pages.PagerLink) {
 			flat = append(flat, shared.SideLink{Text: "Components", Href: "/docs/components"})
 		}
 		for _, link := range section.Links {
+			// The sidebar calls the AI Elements index Introduction, the
+			// pager uses the title of the page.
+			if link.Href == "/docs/ai-elements" {
+				link.Text = section.Title
+			}
 			if strings.HasPrefix(link.Href, "/docs/") {
 				flat = append(flat, link)
 			}

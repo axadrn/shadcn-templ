@@ -1,0 +1,26 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+)
+
+const codeBlockBasicOutput = `$ task build
+> templ generate && go build
+
+ ✓ Compiled successfully in 4.2s
+ ✓ Generating templ files (12/12)
+
+Route (app)                Size  Total with JS
+┌ ○ /                    1.9 kB         112 kB
+├ ○ /not-found            993 B         103 kB
+└ ƒ /api/chat             141 B         102 kB`
+
+templ CodeBlockBasic() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Content() {
+				{ codeBlockBasicOutput }
+			}
+		}
+	</div>
+}

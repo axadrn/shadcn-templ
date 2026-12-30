@@ -1,0 +1,31 @@
+package modules
+
+import "github.com/axadrn/shadcn-templ/v2/components/button"
+
+// The two cards below the toc are the pendant of shadcn's OpenInV0Cta
+// (components/open-in-v0-cta.tsx): same classes, our own projects.
+
+templ GoilerplateCta() {
+	@docsCta("Start your Go SaaS with goilerplate", "Free and open source. Every line is yours.", "Get goilerplate", "https://goilerplate.com/?ref=shadcn-templ-toc")
+}
+
+templ MoinCta() {
+	@docsCta("Deploy your app with moin", "Run any app on your own server. Lose nothing.", "Deploy Now", "https://moin.run/?ref=shadcn-templ-toc")
+}
+
+templ docsCta(title, text, label, href string) {
+	<div class="group relative flex flex-col gap-2 rounded-2xl bg-surface p-6 text-sm text-surface-foreground">
+		<div class="text-base leading-tight font-semibold text-balance group-hover:underline">
+			{ title }
+		</div>
+		<div class="text-muted-foreground">
+			{ text }
+		</div>
+		@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Class: "mt-2 w-fit"}) {
+			{ label }
+		}
+		<a href={ templ.SafeURL(href) } target="_blank" rel="noreferrer" class="absolute inset-0">
+			<span class="sr-only">{ title }</span>
+		</a>
+	</div>
+}

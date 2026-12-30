@@ -24,6 +24,18 @@ func testRawConfig(module string) *RawConfig {
 	}
 }
 
+func TestGetRawConfigByteOrderMark(t *testing.T) {
+	root := t.TempDir()
+	writeTestFile(t, filepath.Join(root, ConfigFileName), "\ufeff"+`{ "style": "base-nova" }`)
+	raw, err := GetRawConfig(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if raw.Style != "base-nova" {
+		t.Fatalf("style %q", raw.Style)
+	}
+}
+
 func TestResolveConfigPathsSingleApp(t *testing.T) {
 	root := t.TempDir()
 	writeTestFile(t, filepath.Join(root, "go.mod"), "module example.com/app\n")

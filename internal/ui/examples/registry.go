@@ -14,6 +14,9 @@ type RegistryEntry struct {
 	// (@/styles/base-nova/ui-rtl/*): its components' classes compile with
 	// the RTL transform.
 	RTL bool
+	// RTLKeep holds the example's own classes the RTL transform would change:
+	// upstream compiles only the components with it.
+	RTLKeep string
 }
 
 // Registry resolves <ComponentPreview name="..."/> shortcodes in the

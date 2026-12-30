@@ -1,0 +1,26 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+)
+
+const codeBlockFloatingActionsOutput = `$ go get github.com/axadrn/shadcn-templ/v2
+go: downloading github.com/Oudwins/tailwind-merge-go v0.2.2
+go: downloading github.com/a-h/templ v0.3.1100
+go: added github.com/Oudwins/tailwind-merge-go v0.2.2
+go: added github.com/a-h/templ v0.3.1100
+go: added golang.org/x/net v0.59.0
+go: added golang.org/x/text v0.42.0`
+
+templ CodeBlockFloatingActions() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Actions() {
+				@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockFloatingActionsOutput})
+			}
+			@codeblock.Content() {
+				{ codeBlockFloatingActionsOutput }
+			}
+		}
+	</div>
+}

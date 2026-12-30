@@ -1,0 +1,118 @@
+package reasoning
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+var reasoningDemoChat = ai.CreateChat().
+	User("Why is the checkout deploy so slow?").
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning(
+			"The deploy log has three phases. Install takes 38s and go build takes 52s, both normal for this repo.\n\nImage optimization takes 3m 50s. It reruns on every deploy because its cache key includes the commit hash, so the cache never hits.",
+			ai.TextOptions{Delay: utils.Ptr(40)},
+		)
+		w.Sleep(400)
+		w.Text("Image optimization is the bottleneck. Key its cache on the lockfile and the image directory instead of the commit hash, and the deploy should take under two minutes.")
+	})
+
+// reasoningDemoState is the chat and whether it was replayed: the reasoning
+// starts open in the transcript and closes at the end of a stream.
+type reasoningDemoState struct {
+	ai.State
+	Replayed bool
+}
+
+templ ReasoningDemo() {
+	@ai.Demo(ai.DemoProps[reasoningDemoState]{
+		ID:      "reasoning-demo",
+		Initial: reasoningDemoState{State: ai.State{Messages: reasoningDemoChat.Get(), Status: ai.StatusReady}},
+		View:    reasoningDemoView,
+		Update: func(reasoningDemoState, string) []ai.Step[reasoningDemoState] {
+			steps := []ai.Step[reasoningDemoState]{}
+			for _, step := range reasoningDemoChat.Send(ai.State{}, reasoningDemoChat.Get(1)[0], 20) {
+				steps = append(steps, ai.Step[reasoningDemoState]{
+					Delay: step.Delay,
+					State: reasoningDemoState{State: step.State, Replayed: true},
+				})
+			}
+			return steps
+		},
+	})
+}
+
+templ reasoningDemoLine(running bool) {
+	@trace.Line(trace.LineProps{Status: utils.IfElse(running, trace.StatusRunning, "")}) {
+		@trace.Title() {
+			{ utils.IfElse(running, "Thinking", "Thought for 5s") }
+		}
+	}
+}
+
+templ reasoningDemoRow(id, text string, running, open bool) {
+	if text == "" {
+		@reasoningDemoLine(running)
+	} else {
+		@trace.Collapsible(trace.CollapsibleProps{ID: id, Open: utils.Ptr(open)}) {
+			@trace.CollapsibleTrigger() {
+				@reasoningDemoLine(running)
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+				{ text }
+			}
+		}
+	}
+}
+
+templ reasoningDemoView(s reasoningDemoState) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if len(m.Parts) > 0 {
+							@trace.Trace() {
+								for index, part := range m.Parts {
+									if part.Type == "reasoning" {
+										{{ running := streaming && part.State == ai.StateStreaming }}
+										@reasoningDemoRow("reasoning-demo-"+strconv.Itoa(index), part.Text, running, running || !s.Replayed)
+									}
+								}
+							}
+						}
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

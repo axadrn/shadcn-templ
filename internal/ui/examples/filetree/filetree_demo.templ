@@ -1,0 +1,89 @@
+package filetree
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/collapsible"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+// fileTreeDemoNode is a folder when it has children, otherwise a file.
+type fileTreeDemoNode struct {
+	name     string
+	path     string
+	children []fileTreeDemoNode
+}
+
+var fileTreeDemoFiles = []fileTreeDemoNode{
+	{name: "app", path: "app", children: []fileTreeDemoNode{
+		{name: "layout.templ", path: "app/layout.templ"},
+		{name: "page.templ", path: "app/page.templ"},
+	}},
+	{name: "components", path: "components", children: []fileTreeDemoNode{
+		{name: "ui", path: "components/ui", children: []fileTreeDemoNode{
+			{name: "button.templ", path: "components/ui/button.templ"},
+		}},
+		{name: "login_form.templ", path: "components/login_form.templ"},
+	}},
+}
+
+templ fileTreeDemoEntry(node fileTreeDemoNode, selected string) {
+	if len(node.children) > 0 {
+		@collapsible.Collapsible(collapsible.Props{DefaultOpen: true}) {
+			@button.Button(button.Props{
+				Variant:    button.VariantGhost,
+				Size:       button.SizeSm,
+				Class:      "w-full justify-start font-normal aria-expanded:bg-transparent aria-expanded:hover:bg-muted dark:aria-expanded:hover:bg-muted/50",
+				Attributes: collapsible.Trigger(ctx),
+			}) {
+				@icon.ChevronRight(icon.Props{Class: "transition-transform group-data-panel-open/button:rotate-90"})
+				@icon.Folder()
+				{ node.name }
+			}
+			@collapsible.Content() {
+				<div class="ml-4 flex flex-col">
+					for _, child := range node.children {
+						@fileTreeDemoEntry(child, selected)
+					}
+				</div>
+			}
+		}
+	} else {
+		{{ var attrs templ.Attributes }}
+		if node.path == selected {
+			{{ attrs = templ.Attributes{"aria-current": "true"} }}
+		}
+		@button.Button(button.Props{
+			Variant:    button.VariantGhost,
+			Size:       button.SizeSm,
+			Class:      "w-full justify-start font-normal " + utils.IfElse(node.path == selected, "bg-accent text-accent-foreground", ""),
+			Attributes: attrs,
+		}) {
+			@icon.File()
+			{ node.name }
+		}
+	}
+}
+
+templ FileTreeDemo() {
+	<div class="flex w-full max-w-xs flex-col py-6 text-sm">
+		for _, node := range fileTreeDemoFiles {
+			@fileTreeDemoEntry(node, "components/ui/button.templ")
+		}
+	</div>
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			const root = document.currentScript.previousElementSibling;
+			const selected = ["bg-accent", "text-accent-foreground"];
+			root.addEventListener("click", (e) => {
+				const file = e.target.closest("button:not([aria-expanded])");
+				if (!file) return;
+				const previous = root.querySelector("[aria-current]");
+				previous.classList.remove(...selected);
+				previous.removeAttribute("aria-current");
+				file.classList.add(...selected);
+				file.setAttribute("aria-current", "true");
+			});
+		})();
+	</script>
+}

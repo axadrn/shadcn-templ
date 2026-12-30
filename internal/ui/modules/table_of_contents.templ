@@ -1,10 +1,6 @@
 package modules
 
-import (
-	"strconv"
-
-	"github.com/axadrn/shadcn-templ/v2/components/icon"
-)
+import "strconv"
 
 type TableOfContentsItem struct {
 	ID       string
@@ -93,26 +89,4 @@ templ TableOfContentsScript() {
 			document.addEventListener("htmx:afterSwap", arm);
 		})();
 	</script>
-}
-
-// TocAdCard is the one news card below the toc: goilerplate is free and
-// open source now.
-templ TocAdCard() {
-	<div class="rounded-xl bg-muted/50 p-4 text-sm">
-		<div class="flex items-center gap-2.5 leading-snug">
-			<img src="/assets/img/goilerplate-mark.svg" alt="" width="64" height="84" class="h-[2lh] w-auto shrink-0 dark:invert"/>
-			<p class="leading-snug font-semibold text-balance text-foreground">goilerplate is now free and open source.</p>
-		</div>
-		<p class="mt-1 text-xs leading-relaxed text-muted-foreground">The Go SaaS starter, every line yours.</p>
-		<div class="mt-3 flex flex-col gap-1.5 text-xs font-medium">
-			@tocAdLink("https://goilerplate.com/?ref=shadcn-templ-toc", "goilerplate")
-		</div>
-	</div>
-}
-
-templ tocAdLink(href, label string) {
-	<a href={ templ.SafeURL(href) } target="_blank" rel="noopener" class="flex items-center gap-1 text-foreground hover:underline hover:underline-offset-4">
-		{ label }
-		@icon.ArrowUpRight(icon.Props{Class: "size-3.5 text-muted-foreground"})
-	</a>
 }

@@ -1,0 +1,240 @@
+package testresults
+
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type testResultsDemoTest struct {
+	name   string
+	status string
+	err    string
+}
+
+type testResultsDemoSuite struct {
+	name  string
+	tests []testResultsDemoTest
+}
+
+type testResultsDemoCommand struct{ Command string }
+
+var testResultsDemoChat = ai.CreateChat().
+	User("Run the checkout tests.").
+	Assistant(func(w *ai.Writer) {
+		w.Tool("runTests", ai.ToolOptions{Input: testResultsDemoCommand{"pnpm test checkout"}}).
+			Sleep(1500).
+			Output([]testResultsDemoSuite{
+				{"cart.test.ts", []testResultsDemoTest{
+					{name: "adds an item", status: "passed"},
+					{name: "removes an item", status: "passed"},
+					{name: "applies a discount code", status: "passed"},
+				}},
+				{"payment.test.ts", []testResultsDemoTest{
+					{name: "charges the saved card", status: "passed"},
+					{
+						name:   "retries a declined card",
+						status: "failed",
+						err: `Expected 2 charge attempts, received 1
+
+  at Object.<anonymous> (src/payment.test.ts:58:22)`,
+					},
+				}},
+			})
+		w.Text("One test failed. The payment client does not retry a declined card, so the second charge attempt never happens.")
+	})
+
+templ TestResultsDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "test-results-demo",
+		Initial: ai.State{Messages: testResultsDemoChat.Get(), Status: ai.StatusReady},
+		View:    testResultsDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return testResultsDemoChat.Send(ai.State{}, testResultsDemoChat.Get(1)[0], 20)
+		},
+	})
+}
+
+type testResultsDemoCounts struct{ total, failed, skipped int }
+
+func testResultsDemoCount(suites ...testResultsDemoSuite) testResultsDemoCounts {
+	var c testResultsDemoCounts
+	for _, suite := range suites {
+		for _, test := range suite.tests {
+			c.total++
+			switch test.status {
+			case "failed":
+				c.failed++
+			case "skipped":
+				c.skipped++
+			}
+		}
+	}
+	return c
+}
+
+func (c testResultsDemoCounts) String() string {
+	out := fmt.Sprintf("%d tests", c.total)
+	if c.failed > 0 {
+		out += fmt.Sprintf(", %d failed", c.failed)
+	}
+	if c.skipped > 0 {
+		out += fmt.Sprintf(", %d skipped", c.skipped)
+	}
+	return out
+}
+
+func (c testResultsDemoCounts) lineStatus() trace.Status {
+	return utils.IfElse(c.failed > 0, trace.StatusError, "")
+}
+
+templ testResultsDemoRow(id string, test testResultsDemoTest) {
+	if test.status == "failed" {
+		@trace.Collapsible(trace.CollapsibleProps{ID: id, DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+					@trace.Icon() {
+						@icon.X()
+					}
+					@trace.Title() {
+						{ test.name }
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						{ test.err }
+					}
+				}
+			}
+		}
+	} else {
+		@trace.Line() {
+			@trace.Icon() {
+				if test.status == "skipped" {
+					@icon.CircleDashed()
+				} else {
+					@icon.Check()
+				}
+			}
+			@trace.Title() {
+				if test.status == "skipped" {
+					Skipped { test.name }
+				} else {
+					{ test.name }
+				}
+			}
+		}
+	}
+}
+
+templ testResultsDemoResults(part ai.Part, streaming bool) {
+	if part.State == ai.StateOutputAvailable {
+		{{ id := "test-results-demo-" + part.ToolCallID }}
+		{{ suites := part.Output.([]testResultsDemoSuite) }}
+		{{ summary := testResultsDemoCount(suites...) }}
+		@trace.Collapsible(trace.CollapsibleProps{ID: id, DefaultOpen: summary.failed > 0}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: summary.lineStatus()}) {
+					@trace.Icon() {
+						@icon.FlaskConical()
+					}
+					@trace.Title() {
+						Ran { summary.String() }
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					for i, suite := range suites {
+						{{ counts := testResultsDemoCount(suite) }}
+						@trace.Collapsible(trace.CollapsibleProps{ID: id + "-" + strconv.Itoa(i), DefaultOpen: counts.failed > 0}) {
+							@trace.CollapsibleTrigger() {
+								@trace.Line(trace.LineProps{Status: counts.lineStatus()}) {
+									@trace.Icon() {
+										@icon.FileCode()
+									}
+									@trace.Title() {
+										{ suite.name }, { counts.String() }
+									}
+								}
+							}
+							@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+								@trace.Trace() {
+									for j, test := range suite.tests {
+										@testResultsDemoRow(id+"-"+strconv.Itoa(i)+"-"+strconv.Itoa(j), test)
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	} else {
+		{{ running := streaming && part.State != ai.StateOutputError }}
+		@trace.Line(trace.LineProps{Status: utils.IfElse(running, trace.StatusRunning, trace.StatusError)}) {
+			@trace.Icon() {
+				@icon.FlaskConical()
+			}
+			@trace.Title() {
+				{ utils.IfElse(running, "Running", "Failed to run") } { part.Input.(testResultsDemoCommand).Command }
+			}
+		}
+	}
+}
+
+templ testResultsDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if len(m.Parts) > 0 {
+							@trace.Trace() {
+								for _, part := range m.Parts {
+									if part.Type == "tool-runTests" {
+										@testResultsDemoResults(part, streaming)
+									}
+								}
+							}
+						}
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

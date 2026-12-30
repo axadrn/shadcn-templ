@@ -1,0 +1,216 @@
+package stacktrace
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type stackTraceDemoCommand struct{ Command string }
+
+type stackTraceDemoResult struct{ Stdout string }
+
+const stackTraceDemoStack = `TypeError: Cannot read properties of undefined (reading 'email')
+    at seedUsers (prisma/seed.ts:27:34)
+    at main (prisma/seed.ts:51:9)
+    at Module._compile (node:internal/modules/cjs/loader:1554:14)
+    at Object.transformer (node_modules/tsx/dist/register.cjs:3:1104)
+    at Module.load (node:internal/modules/cjs/loader:1289:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)`
+
+var stackTraceDemoChat = ai.CreateChat().
+	User("Reset the database and seed it.").
+	Assistant(func(w *ai.Writer) {
+		w.Tool("runCommand", ai.ToolOptions{Input: stackTraceDemoCommand{"pnpm prisma migrate reset --skip-seed"}}).
+			Sleep(900).
+			Output(stackTraceDemoResult{`Database reset successful
+
+The following migrations have been applied:
+
+migrations/
+  └─ 20260912_init/
+  └─ 20260920_add_profiles/`})
+		w.Tool("runCommand", ai.ToolOptions{Input: stackTraceDemoCommand{"pnpm prisma db seed"}}).
+			Sleep(1200).
+			Error(stackTraceDemoStack)
+		w.Text("The migrations ran, but the seed failed in seedUsers. One fixture has no profile, so profile.email is undefined.")
+	})
+
+templ StackTraceDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "stack-trace-demo",
+		Initial: ai.State{Messages: stackTraceDemoChat.Get(), Status: ai.StatusReady},
+		View:    stackTraceDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return stackTraceDemoChat.Send(ai.State{}, stackTraceDemoChat.Get(1)[0], 20)
+		},
+	})
+}
+
+type stackTraceDemoFrame struct {
+	line, name, file, lineNumber string
+}
+
+var stackTraceDemoFrameRe = regexp.MustCompile(`^at (.+) \((.+):(\d+):(\d+)\)$`)
+
+// stackTraceDemoParse splits a stack into its error, the app's frames and the
+// framework's.
+func stackTraceDemoParse(stack string) (message string, app, internal []stackTraceDemoFrame) {
+	message, rest, _ := strings.Cut(stack, "\n")
+	for line := range strings.SplitSeq(rest, "\n") {
+		frame := stackTraceDemoFrame{line: strings.TrimSpace(line)}
+		if m := stackTraceDemoFrameRe.FindStringSubmatch(frame.line); m != nil {
+			frame.name, frame.file, frame.lineNumber = m[1], m[2], m[3]
+		}
+		if strings.Contains(line, "node_modules") || strings.Contains(line, "node:") {
+			internal = append(internal, frame)
+		} else {
+			app = append(app, frame)
+		}
+	}
+	return message, app, internal
+}
+
+templ stackTraceDemoTrace(id, stack string) {
+	{{ message, app, internal := stackTraceDemoParse(stack) }}
+	@trace.Collapsible(trace.CollapsibleProps{ID: id, DefaultOpen: true}) {
+		@trace.CollapsibleTrigger() {
+			@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+				@trace.Icon() {
+					@icon.Terminal()
+				}
+				@trace.Title() {
+					Failed: { message }
+				}
+			}
+		}
+		@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "flex flex-col gap-2"}) {
+			<p class="font-mono text-xs text-destructive">{ message }</p>
+			@trace.Trace() {
+				for _, frame := range app {
+					<a href={ templ.SafeURL("#" + frame.file + ":" + frame.lineNumber) }>
+						@trace.Line() {
+							@trace.Icon() {
+								@icon.FileCode()
+							}
+							@trace.Title() {
+								{ frame.name } in { frame.file }:{ frame.lineNumber }
+							}
+						}
+					</a>
+				}
+				@trace.Collapsible(trace.CollapsibleProps{ID: id + "-internal"}) {
+					@trace.CollapsibleTrigger() {
+						@trace.Line() {
+							@trace.Icon() {
+								@icon.Layers()
+							}
+							@trace.Title() {
+								{ len(internal) } framework frames
+							}
+						}
+					}
+					@trace.CollapsibleContent() {
+						<ol class="flex flex-col gap-1 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">
+							for _, frame := range internal {
+								<li class="whitespace-nowrap">{ frame.line }</li>
+							}
+						</ol>
+					}
+				}
+			}
+		}
+	}
+}
+
+templ stackTraceDemoRow(part ai.Part, streaming bool) {
+	{{ id := "stack-trace-demo-" + part.ToolCallID }}
+	{{ command := part.Input.(stackTraceDemoCommand).Command }}
+	switch part.State {
+		case ai.StateOutputError:
+			@stackTraceDemoTrace(id, part.ErrorText)
+		case ai.StateOutputAvailable:
+			@trace.Collapsible(trace.CollapsibleProps{ID: id}) {
+				@trace.CollapsibleTrigger() {
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.Terminal()
+						}
+						@trace.Title() {
+							Ran { command }
+						}
+					}
+				}
+				@trace.CollapsibleContent() {
+					@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+						@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+							{ part.Output.(stackTraceDemoResult).Stdout }
+						}
+					}
+				}
+			}
+		default:
+			@trace.Line(trace.LineProps{Status: utils.IfElse(streaming, trace.StatusRunning, trace.StatusError)}) {
+				@trace.Icon() {
+					@icon.Terminal()
+				}
+				@trace.Title() {
+					{ utils.IfElse(streaming, "Running", "Failed to run") } { command }
+				}
+			}
+	}
+}
+
+templ stackTraceDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if len(m.Parts) > 0 {
+							@trace.Trace() {
+								for _, part := range m.Parts {
+									if part.Type == "tool-runCommand" {
+										@stackTraceDemoRow(part, streaming)
+									}
+								}
+							}
+						}
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

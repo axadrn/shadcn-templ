@@ -1,0 +1,233 @@
+package trace
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type traceDemoCommand struct{ Command string }
+
+type traceDemoResult struct{ Stdout string }
+
+var traceDemoChat = ai.CreateChat().
+	User("Why does pnpm install fail in CI?").
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning(
+			"CI installs with a frozen lockfile, so the install stops when package.json and pnpm-lock.yaml disagree. I should check what the last commit changed, then reproduce the install.",
+			ai.TextOptions{Delay: utils.Ptr(40)},
+		)
+		w.Tool("runCommand", ai.ToolOptions{Input: traceDemoCommand{"pnpm --version"}}).
+			Sleep(700).
+			Output(traceDemoResult{"10.18.0"})
+		w.Tool("runCommand", ai.ToolOptions{Input: traceDemoCommand{"git diff --stat HEAD~1 -- package.json pnpm-lock.yaml"}}).
+			Sleep(900).
+			Output(traceDemoResult{" package.json | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)"})
+		w.Tool("runCommand", ai.ToolOptions{Input: traceDemoCommand{"pnpm install --frozen-lockfile"}}).
+			Sleep(1200).
+			Error(`ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with "frozen-lockfile" because pnpm-lock.yaml is not up to date with package.json`)
+		w.SourceURL("https://pnpm.io/cli/install#--frozen-lockfile", "pnpm install | pnpm.io")
+		w.SourceURL("https://pnpm.io/continuous-integration", "Continuous Integration | pnpm.io")
+		w.Sleep(1000)
+		w.Text("The last commit bumped a version in package.json without updating pnpm-lock.yaml, so the frozen install fails. Run pnpm install locally and commit the lockfile.")
+	})
+
+templ TraceDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "trace-demo",
+		Initial: ai.State{Messages: traceDemoChat.Get(), Status: ai.StatusReady},
+		View:    traceDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return traceDemoChat.Send(ai.State{}, traceDemoChat.Get(1)[0], 20)
+		},
+	})
+}
+
+templ traceDemoThinkingLine(running bool) {
+	@trace.Line(trace.LineProps{Status: utils.IfElse(running, trace.StatusRunning, "")}) {
+		@trace.Icon() {
+			if running {
+				@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+			} else {
+				@icon.CircleCheck()
+			}
+		}
+		@trace.Title() {
+			{ utils.IfElse(running, "Thinking", "Thought for 5s") }
+		}
+	}
+}
+
+templ traceDemoThinkingRow(id, text string, running bool) {
+	if text == "" {
+		@traceDemoThinkingLine(running)
+	} else {
+		@trace.Collapsible(trace.CollapsibleProps{ID: id, Open: utils.Ptr(running)}) {
+			@trace.CollapsibleTrigger() {
+				@traceDemoThinkingLine(running)
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+				{ text }
+			}
+		}
+	}
+}
+
+templ traceDemoToolRow(part ai.Part, streaming, defaultOpen bool) {
+	{{ command := part.Input.(traceDemoCommand).Command }}
+	if part.State == ai.StateOutputAvailable || part.State == ai.StateOutputError {
+		{{ failed := part.State == ai.StateOutputError }}
+		@trace.Collapsible(trace.CollapsibleProps{ID: "trace-demo-" + part.ToolCallID, DefaultOpen: defaultOpen}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: utils.IfElse(failed, trace.StatusError, "")}) {
+					@trace.Icon() {
+						if failed {
+							@icon.CircleAlert()
+						} else {
+							@icon.CircleCheck()
+						}
+					}
+					@trace.Title() {
+						{ utils.IfElse(failed, "Failed to run", "Ran") } { command }
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				if failed {
+					@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm, Variant: codeblock.VariantDestructive}) {
+						@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+							{ part.ErrorText }
+						}
+					}
+				} else {
+					@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+						@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+							{ part.Output.(traceDemoResult).Stdout }
+						}
+					}
+				}
+			}
+		}
+	} else {
+		@trace.Line(trace.LineProps{Status: utils.IfElse(streaming, trace.StatusRunning, trace.StatusError)}) {
+			@trace.Icon() {
+				if streaming {
+					@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+				} else {
+					@icon.CircleAlert()
+				}
+			}
+			@trace.Title() {
+				{ utils.IfElse(streaming, "Running", "Failed to run") } { command }
+			}
+		}
+	}
+}
+
+templ traceDemoSourcesRow(sources []ai.Part, running bool) {
+	@trace.Collapsible(trace.CollapsibleProps{ID: "trace-demo-sources"}) {
+		@trace.CollapsibleTrigger() {
+			@trace.Line(trace.LineProps{Status: utils.IfElse(running, trace.StatusRunning, "")}) {
+				@trace.Icon() {
+					if running {
+						@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+					} else {
+						@icon.Globe()
+					}
+				}
+				@trace.Title() {
+					{ utils.IfElse(running, "Using", "Used") } { strconv.Itoa(len(sources)) } sources
+				}
+			}
+		}
+		@trace.CollapsibleContent() {
+			@trace.Trace() {
+				for _, source := range sources {
+					<a href={ templ.SafeURL(source.URL) } target="_blank" rel="noreferrer">
+						@trace.Line() {
+							@trace.Icon() {
+								@icon.Globe()
+							}
+							@trace.Title() {
+								{ source.Title }<span class="sr-only">{ " (opens in a new tab)" }</span>
+							}
+							@trace.Icon() {
+								@icon.ArrowUpRight()
+							}
+						}
+					</a>
+				}
+			}
+		}
+	}
+}
+
+templ traceDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{
+					streaming := s.Busy() && i == len(s.Messages)-1
+					text := ai.MessageText(m)
+					var rows, sources []ai.Part
+					for _, part := range m.Parts {
+						switch part.Type {
+						case "reasoning", "tool-runCommand":
+							rows = append(rows, part)
+						case "source-url":
+							sources = append(sources, part)
+						}
+					}
+				}}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if len(rows)+len(sources) > 0 {
+							@trace.Trace() {
+								for index, part := range rows {
+									if part.Type == "reasoning" {
+										@traceDemoThinkingRow("trace-demo-"+strconv.Itoa(index), part.Text, streaming && part.State == ai.StateStreaming)
+									} else {
+										@traceDemoToolRow(part, streaming, index == 2)
+									}
+								}
+								if len(sources) > 0 {
+									@traceDemoSourcesRow(sources, streaming && text == "")
+								}
+							}
+						}
+						if text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

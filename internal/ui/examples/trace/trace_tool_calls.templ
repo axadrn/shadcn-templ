@@ -1,0 +1,166 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type traceToolCallsCommand struct{ Command string }
+
+type traceToolCallsResult struct{ Stdout string }
+
+var traceToolCallsChat = ai.CreateChat().
+	User("Which package managers are installed?").
+	Assistant(func(w *ai.Writer) {
+		w.Tool("runCommand", ai.ToolOptions{Input: traceToolCallsCommand{"node --version"}}).
+			Sleep(900).
+			Output(traceToolCallsResult{"v24.18.0"})
+		w.Tool("runCommand", ai.ToolOptions{Input: traceToolCallsCommand{"npm --version"}}).
+			Sleep(900).
+			Output(traceToolCallsResult{"11.6.2"})
+		w.Tool("runCommand", ai.ToolOptions{Input: traceToolCallsCommand{"pnpm --version"}}).
+			Sleep(900).
+			Error("command not found: pnpm")
+		w.Text("Node 24 and npm 11 are installed. pnpm is not.")
+	})
+
+var traceToolCallsInitial = ai.State{Messages: traceToolCallsChat.Get(0), Status: ai.StatusReady}
+
+type traceToolCallsRun struct {
+	trace bool
+	parts []ai.Part
+}
+
+// traceToolCallsRuns groups the parts into runs of tool calls and of text.
+func traceToolCallsRuns(parts []ai.Part) []traceToolCallsRun {
+	var runs []traceToolCallsRun
+	for _, part := range parts {
+		isTrace := part.Type == "tool-runCommand"
+		if !isTrace && part.Type != "text" {
+			continue
+		}
+		if last := len(runs) - 1; last >= 0 && runs[last].trace == isTrace {
+			runs[last].parts = append(runs[last].parts, part)
+		} else {
+			runs = append(runs, traceToolCallsRun{trace: isTrace, parts: []ai.Part{part}})
+		}
+	}
+	return runs
+}
+
+templ TraceToolCalls() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "trace-tool-calls",
+		Initial: traceToolCallsInitial,
+		View:    traceToolCallsView,
+		Update: func(s ai.State, action string) []ai.Step[ai.State] {
+			if action == "reset" {
+				return []ai.Step[ai.State]{{State: traceToolCallsInitial}}
+			}
+			return traceToolCallsChat.Send(s, *traceToolCallsChat.Next(s.Messages), 20)
+		},
+	})
+}
+
+templ traceToolCallsRow(part ai.Part, live bool) {
+	{{ command := part.Input.(traceToolCallsCommand).Command }}
+	switch part.State {
+		case ai.StateOutputAvailable, ai.StateOutputError:
+			{{ failed := part.State == ai.StateOutputError }}
+			@trace.Collapsible(trace.CollapsibleProps{ID: "trace-tool-calls-" + part.ToolCallID}) {
+				@trace.CollapsibleTrigger() {
+					@trace.Line(trace.LineProps{Status: utils.IfElse(failed, trace.StatusError, "")}) {
+						@trace.Icon() {
+							@icon.Terminal()
+						}
+						@trace.Title() {
+							{ utils.IfElse(failed, "Failed to run", "Ran") } { command }
+						}
+					}
+				}
+				@trace.CollapsibleContent() {
+					@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+						@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+							if failed {
+								{ part.ErrorText }
+							} else {
+								{ part.Output.(traceToolCallsResult).Stdout }
+							}
+						}
+					}
+				}
+			}
+		case ai.StateOutputDenied:
+			@trace.Line() {
+				@trace.Icon() {
+					@icon.Terminal()
+				}
+				@trace.Title() {
+					Denied { command }
+				}
+			}
+		default:
+			@trace.Line(trace.LineProps{Status: utils.IfElse(live, trace.StatusRunning, trace.StatusError)}) {
+				@trace.Icon() {
+					@icon.Terminal()
+				}
+				@trace.Title() {
+					{ utils.IfElse(live, "Running", "Failed to run") } { command }
+				}
+			}
+	}
+}
+
+templ traceToolCallsView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ live := s.Status == ai.StatusStreaming && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						for _, run := range traceToolCallsRuns(m.Parts) {
+							if run.trace {
+								@trace.Trace() {
+									for _, part := range run.parts {
+										@traceToolCallsRow(part, live)
+									}
+								}
+							} else {
+								for _, part := range run.parts {
+									<p>{ part.Text }</p>
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			{{ next := traceToolCallsChat.Next(s.Messages) }}
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On(utils.IfElse(next != nil, "send", "reset")),
+			}) {
+				{ utils.IfElse(next != nil, "Send message", "Reset") }
+			}
+		}
+	</div>
+}

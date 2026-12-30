@@ -102,7 +102,7 @@
   // registry/config.ts DEFAULT_CONFIG.
   const DEFAULT_CONFIG = {
     base: "base",
-    style: "nova",
+    style: "rhea",
     baseColor: "neutral",
     theme: "neutral",
     chartColor: "neutral",

@@ -1,0 +1,51 @@
+package chainofthought
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ ChainOfThoughtBasic() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.CircleCheck()
+					}
+					@trace.Title() {
+						Researched in 3 steps
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.CircleCheck()
+						}
+						@trace.Title() {
+							Read the build log for dpl_8Kx2
+						}
+					}
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.CircleCheck()
+						}
+						@trace.Title() {
+							Searched the web for go build image cache key
+						}
+					}
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.CircleCheck()
+						}
+						@trace.Title() {
+							Searched the code for cacheKey
+						}
+					}
+				}
+			}
+		}
+	}
+}

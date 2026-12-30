@@ -1,0 +1,37 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+)
+
+const codeBlockStartLineCode = `	if !ok {
+		return redirect(w, r, "/login")
+	}
+
+	projects := db.Projects(ctx, db.Query{
+		OwnerID: session.User.ID,
+		OrderBy: "updated_at desc",
+	})
+
+	return dashboard(projects).Render(ctx, w)
+}`
+
+templ CodeBlockStartLine() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					handlers/dashboard.go
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{LineNumbers: true, StartLine: 995}) {
+				for _, line := range modules.HighlightCode(ctx, codeBlockStartLineCode, "go") {
+					@codeblock.Line() {
+						@templ.Raw(line)
+					}
+				}
+			}
+		}
+	</div>
+}

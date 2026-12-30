@@ -550,12 +550,15 @@
 
 
   function toggleClear(content, anchor) {
-    // ComboboxClear mounts while a value is selected, data-visible then.
+    // ComboboxClear mounts while a value is selected.
+    const template = anchor.querySelector('[data-slot="input-group-addon"] > template');
+    if (!template) return;
     const clear = anchor.querySelector('[data-slot="combobox-clear"]');
-    if (clear) {
-      clear.hidden = selectedItems(content).length === 0;
-      clear.toggleAttribute("data-visible", !clear.hidden);
-    }
+    const visible = selectedItems(content).length > 0;
+    if (visible && !clear) {
+      template.before(template.content.cloneNode(true));
+      template.previousElementSibling.toggleAttribute("data-popup-open", content.hasAttribute("data-open"));
+    } else if (!visible) clear?.remove();
   }
 
   // ComboboxValue renders no element: in a ComboboxTrigger it is the

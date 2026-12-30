@@ -11,7 +11,9 @@ import (
 	"github.com/axadrn/shadcn-templ/v2/components/icon"
 	"github.com/axadrn/shadcn-templ/v2/components/input"
 	"github.com/axadrn/shadcn-templ/v2/components/radiogroup"
+	"github.com/axadrn/shadcn-templ/v2/components/switch"
 	"github.com/axadrn/shadcn-templ/v2/components/togglegroup"
+	"github.com/axadrn/shadcn-templ/v2/internal/registryapi"
 	"github.com/axadrn/shadcn-templ/v2/internal/ui/layouts"
 	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
 	"github.com/axadrn/shadcn-templ/v2/utils"
@@ -38,9 +40,9 @@ const (
 	createLockClass = "flex size-4 cursor-pointer items-center justify-center rounded opacity-0 ring-foreground/60 transition-opacity outline-none group-focus-within/picker:opacity-100 group-hover/picker:opacity-100 focus:opacity-100 focus-visible:ring-1 data-[locked=true]:opacity-100 pointer-coarse:hidden absolute top-1/2 right-8 -translate-y-1/2"
 )
 
-// Default style icon (Nova) from registry/styles.tsx; create.js swaps it per
+// Default style icon (Rhea) from registry/styles.tsx; create.js swaps it per
 // state from window.templCreateConfig.STYLES.
-const createNovaIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" role="img" color="currentColor" class="size-4"><path d="M2 12C2 9.19974 2 7.79961 2.54497 6.73005C3.02433 5.78924 3.78924 5.02433 4.73005 4.54497C5.79961 4 7.19974 4 10 4H14C16.8003 4 18.2004 4 19.27 4.54497C20.2108 5.02433 20.9757 5.78924 21.455 6.73005C22 7.79961 22 9.19974 22 12C22 14.8003 22 16.2004 21.455 17.27C20.9757 18.2108 20.2108 18.9757 19.27 19.455C18.2004 20 16.8003 20 14 20H10C7.19974 20 5.79961 20 4.73005 19.455C3.78924 18.9757 3.02433 18.2108 2.54497 17.27C2 16.2004 2 14.8003 2 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>`
+const createRheaIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" role="img" color="currentColor" class="size-4"><path d="M3 12C3 9.79086 4.79086 8 7 8H17C19.2091 8 21 9.79086 21 12C21 14.2091 19.2091 16 17 16H7C4.79086 16 3 14.2091 3 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>`
 
 // Lucide logo from icon-library-picker.tsx logos.lucide.
 const createLucideLogo = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path stroke="currentColor" d="M14 12a4 4 0 0 0-8 0 8 8 0 1 0 16 0 11.97 11.97 0 0 0-4-8.944"></path><path stroke="currentColor" d="M10 12a4 4 0 0 0 8 0 8 8 0 1 0-16 0 11.97 11.97 0 0 0 4.063 9"></path></svg>`
@@ -151,7 +153,6 @@ var createOtherRadii = []createOption{
 
 templ Create() {
 	@layouts.AppLayout("New Project", "Customize everything. Pick your base color, theme, fonts and create your own version of shadcn-templ.") {
-		@modules.AnnouncementBar()
 		@modules.Navbar()
 		<link rel="stylesheet" href={ utils.ScriptURL("/assets/css/create-fonts.css") }/>
 		<script defer nonce={ templ.GetNonce(ctx) } src={ utils.ScriptURL("/assets/js/preset.js") }></script>
@@ -181,7 +182,7 @@ templ Create() {
 					@createRadioGroup("style") {
 						@createGroup() {
 							for _, opt := range createStyles {
-								@createRadioItem(opt.Value, opt.Label, opt.Value == "nova", false)
+								@createRadioItem(opt.Value, opt.Label, opt.Value == registryapi.DefaultConfig.Style, false)
 							}
 						}
 					}
@@ -238,7 +239,8 @@ templ Create() {
 						@createPopupSeparator()
 						@createGroup() {
 							for _, opt := range createOtherRadii {
-								@createRadioItem(opt.Value, opt.Label, false, false)
+								// Rhea has no large radius (radius-picker.tsx).
+								@createRadioItem(opt.Value, opt.Label, false, registryapi.DefaultConfig.Style == "rhea" && opt.Value == "large")
 							}
 						}
 					}
@@ -325,9 +327,9 @@ templ createCustomizer() {
 		}
 		@card.Content(card.ContentProps{Class: "no-scrollbar min-h-0 flex-1 overflow-x-auto overflow-y-hidden md:overflow-y-auto"}) {
 			@field.Group(field.GroupProps{Class: "flex-row gap-2.5 py-px **:data-[slot=field-separator]:-mx-4 **:data-[slot=field-separator]:w-auto md:flex-col md:gap-3.25"}) {
-				@createPickerRow("style", "Style", "Nova", "") {
+				@createPickerRow("style", "Style", "Rhea", "") {
 					<div data-templ-create-indicator="style" class="pointer-events-none absolute top-1/2 right-4 flex size-4 -translate-y-1/2 items-center justify-center select-none md:right-2.5">
-						@templ.Raw(createNovaIcon)
+						@templ.Raw(createRheaIcon)
 					</div>
 				}
 				@field.Separator(field.SeparatorProps{Class: "hidden md:block"})
@@ -390,10 +392,10 @@ templ createCustomizer() {
 				Class:   utils.CN(createFooterButtonClass, "min-w-0 flex-1 md:flex-none"),
 				Attributes: templ.Attributes{
 					"data-templ-create-copy": true,
-					"title":                "--preset b0",
+					"title":                "--preset " + registryapi.DefaultPresetCode,
 				},
 			}) {
-				<span class="block min-w-0 truncate" data-templ-create-copy-label>--preset b0</span>
+				<span class="block min-w-0 truncate" data-templ-create-copy-label>--preset { registryapi.DefaultPresetCode }</span>
 			}
 			@button.Button(button.Props{
 				Variant:    button.VariantOutline,
@@ -778,15 +780,15 @@ var createApplyModes = []struct{ Value, Title, Description string }{
 // panel per tab, driven by create.js (activeTab, applyMode, copiedTarget).
 //
 // Deliberate omissions against the tsx, all npm-only: the framework template
-// grid, the Base component-library grid and the pointer/monorepo/RTL switches
-// (shadcn-templ init scaffolds no frameworks and takes no such flags), and the
-// package manager Tabs (Go has exactly one toolchain), so each command
-// renders in a single box with a static "shadcn-templ" label where the pm TabsList
-// sits. The commands are the real CLI: `shadcn-templ init --preset <code>` and
+// grid, the Base component-library grid and the pointer and RTL switches
+// (shadcn-templ init has one template and takes no such flags), and the
+// package manager Tabs (Go has exactly one toolchain). The New Project box keeps
+// the Prompt/Command switch, the Existing Project box a static "shadcn-templ"
+// label where the pm TabsList sits. The commands are the real CLI: `shadcn-templ init --preset <code>` and
 // `shadcn-templ apply --preset <code> [--only theme|font]`.
 templ createCodeDialog() {
 	@dialog.Dialog(dialog.Props{ID: "create-code-dialog"}) {
-		@dialog.Content(dialog.ContentProps{Class: "dark top-[64px] no-scrollbar flex max-h-[calc(100svh-2rem)] translate-y-0 flex-col rounded-2xl p-0 shadow-xl **:data-[slot=dialog-close]:top-4.5 **:data-[slot=dialog-close]:right-4 **:data-[slot=field-separator]:h-2 sm:max-w-md"}) {
+		@dialog.Content(dialog.ContentProps{Class: "dark top-[64px] no-scrollbar flex max-h-[calc(100svh-80px)] translate-y-0 flex-col rounded-2xl p-0 shadow-xl **:data-[slot=dialog-close]:top-4.5 **:data-[slot=dialog-close]:right-4 **:data-[slot=field-separator]:h-2 sm:max-w-xl"}) {
 			<div class="flex min-w-0 flex-1 flex-col gap-0 overflow-hidden rounded-2xl">
 				@dialog.Header(dialog.HeaderProps{Class: "border-b px-6 py-5"}) {
 					// The tab switcher is controlled like project-form.tsx: create.js
@@ -810,8 +812,8 @@ templ createCodeDialog() {
 						}
 					}
 				}
-				<div class="no-scrollbar overflow-y-auto" data-templ-create-tab="new-project">
-					@field.Group(field.GroupProps{Class: "px-6 py-4"}) {
+				<div class="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto" data-templ-create-tab="new-project">
+					@field.Group(field.GroupProps{Class: "shrink-0 px-6 py-4"}) {
 						@field.Set(field.SetProps{Class: "gap-3"}) {
 							@field.Legend(field.LegendProps{Variant: field.LegendVariantLabel}) {
 								New Project
@@ -822,11 +824,33 @@ templ createCodeDialog() {
 								Scaffolds a new templ project with this preset. Get the CLI with <code class="font-mono">go install github.com/axadrn/shadcn-templ/v2/cmd/shadcn-templ@latest</code>.
 							}
 						}
+						@field.Separator(field.SeparatorProps{Class: "-mx-6"})
+						@field.Set() {
+							@field.Legend(field.LegendProps{Variant: field.LegendVariantLabel, Class: "sr-only"}) {
+								Options
+							}
+							@field.Field(field.Props{Orientation: field.OrientationHorizontal}) {
+								@field.Label(field.LabelProps{For: "monorepo", Class: "leading-snug"}) {
+									@icon.Boxes(icon.Props{Class: "size-4 text-neutral-100"})
+									Create a monorepo
+								}
+								@switchcomp.Switch(switchcomp.Props{ID: "monorepo"})
+							}
+						}
 					}
-					@dialog.Footer(dialog.FooterProps{Class: "m-0 min-w-0 p-6"}) {
-						<div class="flex w-full min-w-0 flex-col gap-3">
-							@createCommandBox("command", "init", "shadcn-templ init -t templ --preset b0")
-							@createCopyButton("command", "Copy Command")
+					@dialog.Footer(dialog.FooterProps{Class: "m-0 min-h-0 min-w-0 p-6"}) {
+						<div class="flex min-h-0 w-full min-w-0 flex-col gap-3">
+							@createNewProjectBox()
+							@button.Button(button.Props{
+								Class: "h-9 w-full shrink-0",
+								Attributes: templ.Attributes{
+									"data-templ-create-copy-new":    true,
+									"data-templ-create-copy-target": "prompt",
+									"data-templ-create-copy-label":  "Copy Prompt",
+								},
+							}) {
+								Copy Prompt
+							}
 						</div>
 					}
 				</div>
@@ -844,7 +868,7 @@ templ createCodeDialog() {
 					}
 					@dialog.Footer(dialog.FooterProps{Class: "m-0 min-w-0 p-6"}) {
 						<div class="flex w-full min-w-0 flex-col gap-3">
-							@createCommandBox("apply", "apply", "shadcn-templ apply --preset b0")
+							@createCommandBox("apply", "apply", "shadcn-templ apply --preset "+registryapi.DefaultPresetCode)
 							@createCopyButton("apply", "Copy Command")
 						</div>
 					}
@@ -892,7 +916,7 @@ templ createApplyModeGrid() {
 				@field.Field(field.Props{Orientation: field.OrientationHorizontal}) {
 					@radiogroup.Item(radiogroup.ItemProps{ID: "create-apply-" + mode.Value, Value: mode.Value})
 					@field.Content() {
-						@field.Title() {
+						@field.Title(field.TitleProps{Class: "leading-5"}) {
 							{ mode.Title }
 						}
 						@field.Description() {
@@ -903,6 +927,48 @@ templ createApplyModeGrid() {
 			}
 		}
 	}
+}
+
+// createNewProjectBox is the command Tabs of the New Project tab with the
+// Prompt/Command switch. Go has one toolchain, so there is no pm TabsList and
+// one panel per mode takes the place of its panels. create.js owns the mode
+// and fills in the texts.
+templ createNewProjectBox() {
+	<div data-templ-create-copy-box class="flex min-h-32 min-w-0 flex-col gap-0 overflow-hidden rounded-xl border-0 ring-1 ring-border">
+		<div class="flex shrink-0 items-center gap-2 p-1">
+			@togglegroup.ToggleGroup(togglegroup.Props{
+				Size:    togglegroup.SizeSm,
+				Spacing: utils.Ptr(1),
+				Class:   "**:data-[slot=toggle-group-item]:data-pressed:bg-neutral-700/70",
+				Value:   []string{"prompt"},
+				Attributes: templ.Attributes{
+					"aria-label":                  "Copy as",
+					"data-templ-create-copy-mode": true,
+				},
+			}) {
+				@togglegroup.Item(togglegroup.ItemProps{Value: "prompt"}) {
+					Prompt
+				}
+				@togglegroup.Item(togglegroup.ItemProps{Value: "command"}) {
+					Command
+				}
+			}
+		</div>
+		<div class="min-h-0 flex-1 overflow-y-auto border-t bg-popover text-sm outline-none" data-templ-create-copy-panel="prompt">
+			<div class="relative p-3">
+				<div>
+					<pre class="font-mono text-sm leading-relaxed break-words whitespace-pre-wrap" data-templ-create-command="prompt"></pre>
+				</div>
+			</div>
+		</div>
+		<div class="min-h-0 flex-1 overflow-y-auto border-t bg-popover text-sm outline-none" data-templ-create-copy-panel="command" hidden>
+			<div class="relative p-3">
+				<div class="no-scrollbar overflow-x-auto">
+					<code class="font-mono text-sm whitespace-nowrap" data-templ-create-command="init"></code>
+				</div>
+			</div>
+		</div>
+	</div>
 }
 
 // createCommandBox is the command Tabs pendant reduced to the single Go
@@ -981,10 +1047,12 @@ func createRegistryNavItems() []createOption {
 		{Value: "carousel-example", Label: "Carousel"},
 		{Value: "chart-example", Label: "Chart"},
 		{Value: "checkbox-example", Label: "Checkbox"},
+		{Value: "code-block-example", Label: "Code Block"},
 		{Value: "collapsible-example", Label: "Collapsible"},
 		{Value: "combobox-example", Label: "Combobox"},
 		{Value: "command-example", Label: "Command"},
 		{Value: "context-menu-example", Label: "Context Menu"},
+		{Value: "demo", Label: "Demo"},
 		{Value: "dialog-example", Label: "Dialog"},
 		{Value: "drawer-example", Label: "Drawer"},
 		{Value: "dropdown-menu-example", Label: "Dropdown Menu"},
@@ -1008,6 +1076,7 @@ func createRegistryNavItems() []createOption {
 		{Value: "progress-example", Label: "Progress"},
 		{Value: "questionnaire-example", Label: "Questionnaire"},
 		{Value: "radio-group-example", Label: "Radio Group"},
+		{Value: "resizable-example", Label: "Resizable"},
 		{Value: "scroll-area-example", Label: "Scroll Area"},
 		{Value: "select-example", Label: "Select"},
 		{Value: "separator-example", Label: "Separator"},
@@ -1027,6 +1096,7 @@ func createRegistryNavItems() []createOption {
 		{Value: "toggle-example", Label: "Toggle"},
 		{Value: "toggle-group-example", Label: "Toggle Group"},
 		{Value: "tooltip-example", Label: "Tooltip"},
+		{Value: "trace-example", Label: "Trace"},
 	}
 }
 

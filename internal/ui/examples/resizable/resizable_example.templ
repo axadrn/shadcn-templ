@@ -1,0 +1,154 @@
+package resizable
+
+import "github.com/axadrn/shadcn-templ/v2/components/resizable"
+
+templ resizableExampleSection(title string) {
+	<div data-slot="example" class="mx-auto flex w-full max-w-lg min-w-0 flex-col gap-1 self-stretch lg:max-w-none">
+		if title != "" {
+			<div class="px-1.5 py-2 text-xs font-medium text-muted-foreground">{ title }</div>
+		}
+		<div data-slot="example-content" class="flex min-w-0 flex-1 flex-col items-start gap-6 rounded-xl bg-card p-12 text-foreground style-lyra:rounded-none style-sera:rounded-none *:[div:not([class*='w-'])]:w-full">
+			{ children... }
+		</div>
+	</div>
+}
+
+templ ResizableExample() {
+	<div class="w-full bg-muted dark:bg-background">
+		<div data-slot="example-wrapper" class="mx-auto grid min-h-screen w-full max-w-5xl min-w-0 content-center items-start gap-8 p-4 pt-2 sm:gap-12 sm:p-6 md:grid-cols-2 md:gap-8 lg:p-12 2xl:max-w-6xl">
+			@resizableExampleHorizontal()
+			@resizableExampleVertical()
+			@resizableExampleWithHandle()
+			@resizableExampleNested()
+			@resizableExampleControlled()
+		</div>
+	</div>
+}
+
+templ resizableExampleHorizontal() {
+	@resizableExampleSection("Horizontal") {
+		@resizable.PanelGroup(resizable.PanelGroupProps{
+			Orientation: resizable.OrientationHorizontal,
+			Class:       "min-h-[200px] rounded-lg border",
+		}) {
+			@resizable.Panel(resizable.PanelProps{DefaultSize: "25%"}) {
+				<div class="flex h-full items-center justify-center p-6">
+					<span class="font-semibold">Sidebar</span>
+				</div>
+			}
+			@resizable.Handle()
+			@resizable.Panel(resizable.PanelProps{DefaultSize: "75%"}) {
+				<div class="flex h-full items-center justify-center p-6">
+					<span class="font-semibold">Content</span>
+				</div>
+			}
+		}
+	}
+}
+
+templ resizableExampleVertical() {
+	@resizableExampleSection("Vertical") {
+		@resizable.PanelGroup(resizable.PanelGroupProps{
+			Orientation: resizable.OrientationVertical,
+			Class:       "min-h-[200px] rounded-lg border",
+		}) {
+			@resizable.Panel(resizable.PanelProps{DefaultSize: "25%"}) {
+				<div class="flex h-full items-center justify-center p-6">
+					<span class="font-semibold">Header</span>
+				</div>
+			}
+			@resizable.Handle()
+			@resizable.Panel(resizable.PanelProps{DefaultSize: "75%"}) {
+				<div class="flex h-full items-center justify-center p-6">
+					<span class="font-semibold">Content</span>
+				</div>
+			}
+		}
+	}
+}
+
+templ resizableExampleWithHandle() {
+	@resizableExampleSection("With Handle") {
+		@resizable.PanelGroup(resizable.PanelGroupProps{
+			Orientation: resizable.OrientationHorizontal,
+			Class:       "min-h-[200px] rounded-lg border",
+		}) {
+			@resizable.Panel(resizable.PanelProps{DefaultSize: "25%"}) {
+				<div class="flex h-full items-center justify-center p-6">
+					<span class="font-semibold">Sidebar</span>
+				</div>
+			}
+			@resizable.Handle(resizable.HandleProps{WithHandle: true})
+			@resizable.Panel(resizable.PanelProps{DefaultSize: "75%"}) {
+				<div class="flex h-full items-center justify-center p-6">
+					<span class="font-semibold">Content</span>
+				</div>
+			}
+		}
+	}
+}
+
+templ resizableExampleNested() {
+	@resizableExampleSection("Nested") {
+		@resizable.PanelGroup(resizable.PanelGroupProps{
+			Orientation: resizable.OrientationHorizontal,
+			Class:       "rounded-lg border",
+		}) {
+			@resizable.Panel(resizable.PanelProps{DefaultSize: "50%"}) {
+				<div class="flex h-[200px] items-center justify-center p-6">
+					<span class="font-semibold">One</span>
+				</div>
+			}
+			@resizable.Handle()
+			@resizable.Panel(resizable.PanelProps{DefaultSize: "50%"}) {
+				@resizable.PanelGroup(resizable.PanelGroupProps{Orientation: resizable.OrientationVertical}) {
+					@resizable.Panel(resizable.PanelProps{DefaultSize: "25%"}) {
+						<div class="flex h-full items-center justify-center p-6">
+							<span class="font-semibold">Two</span>
+						</div>
+					}
+					@resizable.Handle()
+					@resizable.Panel(resizable.PanelProps{DefaultSize: "75%"}) {
+						<div class="flex h-full items-center justify-center p-6">
+							<span class="font-semibold">Three</span>
+						</div>
+					}
+				}
+			}
+		}
+	}
+}
+
+templ resizableExampleControlled() {
+	@resizableExampleSection("Controlled") {
+		@resizable.PanelGroup(resizable.PanelGroupProps{
+			ID:          "resizable-example-controlled",
+			Orientation: resizable.OrientationHorizontal,
+			Class:       "min-h-[200px] rounded-lg border",
+		}) {
+			@resizable.Panel(resizable.PanelProps{ID: "resizable-example-left", DefaultSize: "30%", MinSize: "20%"}) {
+				<div class="flex h-full flex-col items-center justify-center gap-2 p-6">
+					<span class="font-semibold">30%</span>
+				</div>
+			}
+			@resizable.Handle()
+			@resizable.Panel(resizable.PanelProps{ID: "resizable-example-right", DefaultSize: "70%", MinSize: "30%"}) {
+				<div class="flex h-full flex-col items-center justify-center gap-2 p-6">
+					<span class="font-semibold">70%</span>
+				</div>
+			}
+		}
+		<script nonce={ templ.GetNonce(ctx) }>
+			(() => {
+				// The layout state of the React example: every panel shows its share.
+				const group = document.getElementById("resizable-example-controlled");
+				group.addEventListener("resizable-layout-change", (event) => {
+					if (event.target !== group) return;
+					for (const [id, size] of Object.entries(event.detail.layout)) {
+						document.getElementById(id).querySelector("span").textContent = Math.round(size) + "%";
+					}
+				});
+			})();
+		</script>
+	}
+}

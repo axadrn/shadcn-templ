@@ -1,0 +1,43 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ TraceStatus() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Line() {
+			@trace.Icon() {
+				@icon.CircleCheck()
+			}
+			@trace.Title() {
+				Ran pnpm install
+			}
+		}
+		@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+			@trace.Icon() {
+				@icon.CircleAlert()
+			}
+			@trace.Title() {
+				Failed to run pnpm lint
+			}
+		}
+		@trace.Line(trace.LineProps{Status: trace.StatusRunning}) {
+			@trace.Icon() {
+				@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+			}
+			@trace.Title() {
+				Running pnpm build
+			}
+		}
+		@trace.Line(trace.LineProps{Status: trace.StatusPending}) {
+			@trace.Icon() {
+				@icon.Circle()
+			}
+			@trace.Title() {
+				Run pnpm test
+			}
+		}
+	}
+}

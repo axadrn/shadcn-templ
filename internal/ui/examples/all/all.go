@@ -23,21 +23,30 @@ import (
 	excalendar "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/calendar"
 	excard "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/card"
 	excarousel "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/carousel"
+	exchainofthought "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/chainofthought"
 	exchart "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/chart"
+	exchat "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/chat"
 	excheckbox "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/checkbox"
+	excheckpoint "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/checkpoint"
+	excodeblock "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/codeblock"
 	excollapsible "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/collapsible"
 	excombobox "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/combobox"
 	excommand "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/command"
+	exconfirmation "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/confirmation"
 	excontextmenu "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/contextmenu"
+	excontextusage "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/contextusage"
 	exdatatable "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/datatable"
 	exdatepicker "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/datepicker"
+	exdemo "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/demo"
 	exdialog "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/dialog"
 	exdrawer "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/drawer"
 	exdropdownmenu "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/dropdownmenu"
 	exempty "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/empty"
 	exfield "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/field"
+	exfiletree "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/filetree"
 	exhovercard "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/hovercard"
 	exicon "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/icon"
+	exinlinecitation "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/inlinecitation"
 	exinput "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/input"
 	exinputgroup "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/inputgroup"
 	exinputotp "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/inputotp"
@@ -48,13 +57,18 @@ import (
 	exmenubar "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/menubar"
 	exmessage "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/message"
 	exmessagescroller "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/messagescroller"
+	exmodelselector "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/modelselector"
 	exnativeselect "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/nativeselect"
 	exnavigationmenu "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/navigationmenu"
 	expagination "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/pagination"
+	explan "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/plan"
 	expopover "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/popover"
 	exprogress "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/progress"
+	expromptinput "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/promptinput"
 	exquestionnaire "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/questionnaire"
+	exqueue "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/queue"
 	exradiogroup "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/radiogroup"
+	exreasoning "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/reasoning"
 	exresizable "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/resizable"
 	exscrollarea "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/scrollarea"
 	exscrollfade "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/scrollfade"
@@ -65,15 +79,24 @@ import (
 	exsidebar "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/sidebar"
 	exskeleton "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/skeleton"
 	exslider "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/slider"
+	exsources "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/sources"
 	exspinner "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/spinner"
+	exstacktrace "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/stacktrace"
+	exsubagent "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/subagent"
+	exsuggestion "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/suggestion"
 	exswitchex "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/switchex"
 	extable "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/table"
 	extabs "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/tabs"
+	extask "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/task"
+	exterminal "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/terminal"
+	extestresults "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/testresults"
 	extextarea "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/textarea"
 	extoast "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/toast"
 	extoggle "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/toggle"
 	extogglegroup "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/togglegroup"
+	extool "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/tool"
 	extooltip "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/tooltip"
+	extrace "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/trace"
 	extypography "github.com/axadrn/shadcn-templ/v2/internal/ui/examples/typography"
 )
 
@@ -153,7 +176,7 @@ var entries = map[string]examples.RegistryEntry{
 	"date-picker-natural-language":      {Component: lazy(exdatepicker.DatePickerNaturalLanguage), File: "datepicker/date_picker_natural_language.templ"},
 	"data-table-demo":                   {Component: lazy(exdatatable.DataTableDemo), File: "datatable/data_table_demo.templ"},
 	"file-upload-list":                  {Component: lazy(exitem.FileUploadList), File: "item/file_upload_list.templ"},
-	"markdown-demo":                     {Component: lazy(extypography.MarkdownDemo), File: "typography/markdown_demo.templ"},
+	"markdown-demo":                     {Component: lazy(extypography.MarkdownDemo), File: "typography/markdown_demo.templ", Style: "base-rhea"},
 	"sidebar-demo":                      {Component: lazy(exsidebar.SidebarDemo), File: "sidebar/sidebar_demo.templ"},
 	"sidebar-controlled":                {Component: lazy(exsidebar.SidebarControlled), File: "sidebar/sidebar_controlled.templ"},
 	"sidebar-footer":                    {Component: lazy(exsidebar.SidebarFooter), File: "sidebar/sidebar_footer.templ"},
@@ -210,6 +233,92 @@ var entries = map[string]examples.RegistryEntry{
 	"message-attachment":                {Component: lazy(exmessage.MessageAttachment), File: "message/message_attachment.templ", Style: "base-rhea"},
 	"message-avatar":                    {Component: lazy(exmessage.MessageAvatar), File: "message/message_avatar.templ", Style: "base-rhea"},
 	"message-demo":                      {Component: lazy(exmessage.MessageDemo), File: "message/message_demo.templ", Style: "base-rhea"},
+	"chain-of-thought-basic":            {Component: lazy(exchainofthought.ChainOfThoughtBasic), File: "chainofthought/chainofthought_basic.templ", Style: "base-rhea"},
+	"chain-of-thought-demo":             {Component: lazy(exchainofthought.ChainOfThoughtDemo), File: "chainofthought/chainofthought_demo.templ", Style: "base-rhea"},
+	"chat-demo":                         {Component: lazy(exchat.ChatDemo), File: "chat/chat_demo.templ", Style: "base-rhea"},
+	"checkpoint-demo":                   {Component: lazy(excheckpoint.CheckpointDemo), File: "checkpoint/checkpoint_demo.templ", Style: "base-rhea"},
+	"code-block-actions":                {Component: lazy(excodeblock.CodeBlockActions), File: "codeblock/codeblock_actions.templ", Style: "base-rhea"},
+	"code-block-ansi":                   {Component: lazy(excodeblock.CodeBlockAnsi), File: "codeblock/codeblock_ansi.templ", Style: "base-rhea"},
+	"code-block-basic":                  {Component: lazy(excodeblock.CodeBlockBasic), File: "codeblock/codeblock_basic.templ", Style: "base-rhea"},
+	"code-block-chat":                   {Component: lazy(excodeblock.CodeBlockChat), File: "codeblock/codeblock_chat.templ", Style: "base-rhea"},
+	"code-block-demo":                   {Component: lazy(excodeblock.CodeBlockDemo), File: "codeblock/codeblock_demo.templ", Style: "base-rhea"},
+	"code-block-destructive":            {Component: lazy(excodeblock.CodeBlockDestructive), File: "codeblock/codeblock_destructive.templ", Style: "base-rhea"},
+	"code-block-diff":                   {Component: lazy(excodeblock.CodeBlockDiff), File: "codeblock/codeblock_diff.templ", Style: "base-rhea"},
+	"code-block-floating-actions":       {Component: lazy(excodeblock.CodeBlockFloatingActions), File: "codeblock/codeblock_floating_actions.templ", Style: "base-rhea"},
+	"code-block-header":                 {Component: lazy(excodeblock.CodeBlockHeader), File: "codeblock/codeblock_header.templ", Style: "base-rhea"},
+	"code-block-height":                 {Component: lazy(excodeblock.CodeBlockHeight), File: "codeblock/codeblock_height.templ", Style: "base-rhea"},
+	"code-block-highlighted-lines":      {Component: lazy(excodeblock.CodeBlockHighlightedLines), File: "codeblock/codeblock_highlighted_lines.templ", Style: "base-rhea"},
+	"code-block-highlighting":           {Component: lazy(excodeblock.CodeBlockHighlighting), File: "codeblock/codeblock_highlighting.templ", Style: "base-rhea"},
+	"code-block-languages":              {Component: lazy(excodeblock.CodeBlockLanguages), File: "codeblock/codeblock_languages.templ", Style: "base-rhea"},
+	"code-block-line-numbers":           {Component: lazy(excodeblock.CodeBlockLineNumbers), File: "codeblock/codeblock_line_numbers.templ", Style: "base-rhea"},
+	"code-block-markdown":               {Component: lazy(excodeblock.CodeBlockMarkdown), File: "codeblock/codeblock_markdown.templ", Style: "base-rhea"},
+	"code-block-rtl":                    {Component: lazy(excodeblock.CodeBlockRtl), File: "codeblock/codeblock_rtl.templ", RTL: true},
+	"code-block-show-more":              {Component: lazy(excodeblock.CodeBlockShowMore), File: "codeblock/codeblock_show_more.templ", Style: "base-rhea"},
+	"code-block-show-more-scroll":       {Component: lazy(excodeblock.CodeBlockShowMoreScroll), File: "codeblock/codeblock_show_more_scroll.templ", Style: "base-rhea"},
+	"code-block-size":                   {Component: lazy(excodeblock.CodeBlockSize), File: "codeblock/codeblock_size.templ", Style: "base-rhea"},
+	"code-block-start-line":             {Component: lazy(excodeblock.CodeBlockStartLine), File: "codeblock/codeblock_start_line.templ", Style: "base-rhea"},
+	"code-block-streaming":              {Component: lazy(excodeblock.CodeBlockStreaming), File: "codeblock/codeblock_streaming.templ", Style: "base-rhea"},
+	"code-block-tabs":                   {Component: lazy(excodeblock.CodeBlockTabs), File: "codeblock/codeblock_tabs.templ", Style: "base-rhea"},
+	"code-block-trace":                  {Component: lazy(excodeblock.CodeBlockTrace), File: "codeblock/codeblock_trace.templ", Style: "base-rhea"},
+	"code-block-typeset":                {Component: lazy(excodeblock.CodeBlockTypeset), File: "codeblock/codeblock_typeset.templ", Style: "base-rhea"},
+	"code-block-wrap":                   {Component: lazy(excodeblock.CodeBlockWrap), File: "codeblock/codeblock_wrap.templ", Style: "base-rhea"},
+	"confirmation-demo":                 {Component: lazy(exconfirmation.ConfirmationDemo), File: "confirmation/confirmation_demo.templ", Style: "base-rhea"},
+	"context-demo":                      {Component: lazy(excontextusage.ContextDemo), File: "contextusage/contextusage_demo.templ", Style: "base-rhea"},
+	"file-tree-demo":                    {Component: lazy(exfiletree.FileTreeDemo), File: "filetree/filetree_demo.templ", Style: "base-rhea"},
+	"inline-citation-demo":              {Component: lazy(exinlinecitation.InlineCitationDemo), File: "inlinecitation/inlinecitation_demo.templ", Style: "base-rhea"},
+	"message-pattern":                   {Component: lazy(exmessage.MessagePattern), File: "message/message_pattern.templ", Style: "base-rhea"},
+	"model-selector-demo":               {Component: lazy(exmodelselector.ModelSelectorDemo), File: "modelselector/modelselector_demo.templ", Style: "base-rhea"},
+	"plan-basic":                        {Component: lazy(explan.PlanBasic), File: "plan/plan_basic.templ", Style: "base-rhea"},
+	"plan-demo":                         {Component: lazy(explan.PlanDemo), File: "plan/plan_demo.templ", Style: "base-rhea"},
+	"plan-description":                  {Component: lazy(explan.PlanDescription), File: "plan/plan_description.templ", Style: "base-rhea"},
+	"prompt-input-demo":                 {Component: lazy(expromptinput.PromptInputDemo), File: "promptinput/promptinput_demo.templ", Style: "base-rhea"},
+	"queue-basic":                       {Component: lazy(exqueue.QueueBasic), File: "queue/queue_basic.templ", Style: "base-rhea"},
+	"queue-demo":                        {Component: lazy(exqueue.QueueDemo), File: "queue/queue_demo.templ", Style: "base-rhea"},
+	"queue-descriptions":                {Component: lazy(exqueue.QueueDescriptions), File: "queue/queue_descriptions.templ", Style: "base-rhea"},
+	"reasoning-basic":                   {Component: lazy(exreasoning.ReasoningBasic), File: "reasoning/reasoning_basic.templ", Style: "base-rhea"},
+	"reasoning-demo":                    {Component: lazy(exreasoning.ReasoningDemo), File: "reasoning/reasoning_demo.templ", Style: "base-rhea"},
+	"reasoning-duration":                {Component: lazy(exreasoning.ReasoningDuration), File: "reasoning/reasoning_duration.templ", Style: "base-rhea"},
+	"sources-basic":                     {Component: lazy(exsources.SourcesBasic), File: "sources/sources_basic.templ", Style: "base-rhea"},
+	"sources-demo":                      {Component: lazy(exsources.SourcesDemo), File: "sources/sources_demo.templ", Style: "base-rhea"},
+	"stack-trace-basic":                 {Component: lazy(exstacktrace.StackTraceBasic), File: "stacktrace/stacktrace_basic.templ", Style: "base-rhea"},
+	"stack-trace-demo":                  {Component: lazy(exstacktrace.StackTraceDemo), File: "stacktrace/stacktrace_demo.templ", Style: "base-rhea"},
+	"stack-trace-frames":                {Component: lazy(exstacktrace.StackTraceFrames), File: "stacktrace/stacktrace_frames.templ", Style: "base-rhea"},
+	"subagent-basic":                    {Component: lazy(exsubagent.SubagentBasic), File: "subagent/subagent_basic.templ", Style: "base-rhea"},
+	"subagent-demo":                     {Component: lazy(exsubagent.SubagentDemo), File: "subagent/subagent_demo.templ", Style: "base-rhea"},
+	"subagent-details":                  {Component: lazy(exsubagent.SubagentDetails), File: "subagent/subagent_details.templ", Style: "base-rhea"},
+	"subagent-running":                  {Component: lazy(exsubagent.SubagentRunning), File: "subagent/subagent_running.templ", Style: "base-rhea"},
+	"suggestion-demo":                   {Component: lazy(exsuggestion.SuggestionDemo), File: "suggestion/suggestion_demo.templ", Style: "base-rhea"},
+	"task-basic":                        {Component: lazy(extask.TaskBasic), File: "task/task_basic.templ", Style: "base-rhea"},
+	"task-demo":                         {Component: lazy(extask.TaskDemo), File: "task/task_demo.templ", Style: "base-rhea"},
+	"terminal-basic":                    {Component: lazy(exterminal.TerminalBasic), File: "terminal/terminal_basic.templ", Style: "base-rhea"},
+	"terminal-demo":                     {Component: lazy(exterminal.TerminalDemo), File: "terminal/terminal_demo.templ", Style: "base-rhea"},
+	"terminal-error":                    {Component: lazy(exterminal.TerminalError), File: "terminal/terminal_error.templ", Style: "base-rhea"},
+	"test-results-basic":                {Component: lazy(extestresults.TestResultsBasic), File: "testresults/testresults_basic.templ", Style: "base-rhea"},
+	"test-results-demo":                 {Component: lazy(extestresults.TestResultsDemo), File: "testresults/testresults_demo.templ", Style: "base-rhea"},
+	"test-results-suites":               {Component: lazy(extestresults.TestResultsSuites), File: "testresults/testresults_suites.templ", Style: "base-rhea"},
+	"tool-approval":                     {Component: lazy(extool.ToolApproval), File: "tool/tool_approval.templ", Style: "base-rhea"},
+	"tool-basic":                        {Component: lazy(extool.ToolBasic), File: "tool/tool_basic.templ", Style: "base-rhea"},
+	"tool-demo":                         {Component: lazy(extool.ToolDemo), File: "tool/tool_demo.templ", Style: "base-rhea"},
+	"tool-sheet":                        {Component: lazy(extool.ToolSheet), File: "tool/tool_sheet.templ", Style: "base-rhea"},
+	"tool-states":                       {Component: lazy(extool.ToolStates), File: "tool/tool_states.templ", Style: "base-rhea"},
+	"trace-collapsible":                 {Component: lazy(extrace.TraceCollapsible), File: "trace/trace_collapsible.templ", Style: "base-rhea"},
+	"trace-commit":                      {Component: lazy(extrace.TraceCommit), File: "trace/trace_commit.templ", Style: "base-rhea"},
+	"trace-demo":                        {Component: lazy(extrace.TraceDemo), File: "trace/trace_demo.templ", Style: "base-rhea"},
+	"trace-description":                 {Component: lazy(extrace.TraceDescription), File: "trace/trace_description.templ", Style: "base-rhea"},
+	"trace-dialog":                      {Component: lazy(extrace.TraceDialog), File: "trace/trace_dialog.templ", Style: "base-rhea"},
+	"trace-group":                       {Component: lazy(extrace.TraceGroup), File: "trace/trace_group.templ", Style: "base-rhea"},
+	"trace-link":                        {Component: lazy(extrace.TraceLink), File: "trace/trace_link.templ", Style: "base-rhea"},
+	"trace-open":                        {Component: lazy(extrace.TraceOpen), File: "trace/trace_open.templ", Style: "base-rhea"},
+	"trace-sheet":                       {Component: lazy(extrace.TraceSheet), File: "trace/trace_sheet.templ", Style: "base-rhea"},
+	"trace-sources":                     {Component: lazy(extrace.TraceSources), File: "trace/trace_sources.templ", Style: "base-rhea"},
+	"trace-static":                      {Component: lazy(extrace.TraceStatic), File: "trace/trace_static.templ", Style: "base-rhea"},
+	"trace-status":                      {Component: lazy(extrace.TraceStatus), File: "trace/trace_status.templ", Style: "base-rhea"},
+	"trace-steps":                       {Component: lazy(extrace.TraceSteps), File: "trace/trace_steps.templ", Style: "base-rhea"},
+	"trace-thinking":                    {Component: lazy(extrace.TraceThinking), File: "trace/trace_thinking.templ", Style: "base-rhea"},
+	"trace-tool-calls":                  {Component: lazy(extrace.TraceToolCalls), File: "trace/trace_tool_calls.templ", Style: "base-rhea"},
+	"trace-turn":                        {Component: lazy(extrace.TraceTurn), File: "trace/trace_turn.templ", Style: "base-rhea"},
+	"trace-example":                     {Component: lazy(extrace.TraceExample), File: "trace/trace_example.templ"},
+	"code-block-example":                {Component: lazy(excodeblock.CodeBlockExample), File: "codeblock/codeblock_example.templ"},
 	"message-example":                   {Component: lazy(exmessage.MessageExample), File: "message/message_example.templ"},
 	"message-group":                     {Component: lazy(exmessage.MessageGroup), File: "message/message_group.templ", Style: "base-rhea"},
 	"message-header-footer":             {Component: lazy(exmessage.MessageHeaderFooter), File: "message/message_header_footer.templ", Style: "base-rhea"},
@@ -414,6 +523,8 @@ var entries = map[string]examples.RegistryEntry{
 	"command-shortcuts":                 {Component: lazy(excommand.CommandShortcuts), File: "command/command_shortcuts.templ"},
 	"command-groups":                    {Component: lazy(excommand.CommandGroups), File: "command/command_groups.templ"},
 	"command-scrollable":                {Component: lazy(excommand.CommandScrollable), File: "command/command_scrollable.templ"},
+	"demo":                              {Component: lazy(exdemo.Demo), File: "demo/demo.templ"},
+	"resizable-example":                 {Component: lazy(exresizable.ResizableExample), File: "resizable/resizable_example.templ"},
 	"accordion-example":                 {Component: lazy(exaccordion.AccordionExample), File: "accordion/accordion_example.templ"},
 	"alert-dialog-example":              {Component: lazy(exalertdialog.AlertDialogExample), File: "alertdialog/alert_dialog_example.templ"},
 	"alert-example":                     {Component: lazy(exalert.AlertExample), File: "alert/alert_example.templ"},
@@ -441,7 +552,7 @@ var entries = map[string]examples.RegistryEntry{
 	"navigation-menu-rtl":               {Component: lazy(exnavigationmenu.NavigationMenuRtl), File: "navigationmenu/navigation_menu_rtl.templ", RTL: true},
 	"menubar-rtl":                       {Component: lazy(exmenubar.MenubarRtl), File: "menubar/menubar_rtl.templ", RTL: true},
 	"typography-rtl":                    {Component: lazy(extypography.TypographyRtl), File: "typography/typography_rtl.templ"},
-	"table-rtl":                         {Component: lazy(extable.TableRtl), File: "table/table_rtl.templ", RTL: true},
+	"table-rtl":                         {Component: lazy(extable.TableRtl), File: "table/table_rtl.templ", RTL: true, RTLKeep: "text-right"},
 	"checkbox-rtl":                      {Component: lazy(excheckbox.CheckboxRtl), File: "checkbox/checkbox_rtl.templ", RTL: true},
 	"collapsible-rtl":                   {Component: lazy(excollapsible.CollapsibleRtl), File: "collapsible/collapsible_rtl.templ", RTL: true},
 	"combobox-rtl":                      {Component: lazy(excombobox.ComboboxRtl), File: "combobox/combobox_rtl.templ", RTL: true},

@@ -1,0 +1,222 @@
+package trace
+
+import (
+	"context"
+
+	"github.com/axadrn/shadcn-templ/v2/components/collapsible"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type Status string
+
+const (
+	StatusRunning Status = "running"
+	StatusError   Status = "error"
+	StatusPending Status = "pending"
+)
+
+type Props struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+}
+
+type LineProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+	Status     Status
+}
+
+type IconProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+}
+
+type TitleProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+}
+
+type DescriptionProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+}
+
+// CollapsibleProps are collapsible.Props.
+type CollapsibleProps = collapsible.Props
+
+type CollapsibleTriggerProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+}
+
+// CollapsibleContentProps: Class goes to the inner element, Attributes to the
+// panel, as in shadcn's TraceCollapsibleContent.
+type CollapsibleContentProps = collapsible.ContentProps
+
+// Trace is a list of lines.
+templ Trace(props ...Props) {
+	{{ var p Props }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<div
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="trace"
+		class={ utils.CN("cn-trace flex w-full min-w-0 flex-col *:has-[>[data-slot=trace-line]]:flex *:has-[>[data-slot=trace-line]]:w-fit *:has-[>[data-slot=trace-line]]:max-w-full *:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:text-left *:has-[>[data-slot=trace-line]]:outline-none", p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</div>
+}
+
+templ Line(props ...LineProps) {
+	{{ var p LineProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<span
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="trace-line"
+		if p.Status != "" {
+			data-status={ string(p.Status) }
+		}
+		class={ utils.CN("cn-trace-line flex w-fit max-w-full min-w-0 items-center text-muted-foreground transition-colors in-[a,button]:cursor-pointer in-[a:hover,button:hover]:text-foreground data-[status=error]:text-destructive data-[status=error]:in-[a:hover,button:hover]:text-destructive data-[status=pending]:opacity-60 data-[status=running]:*:data-[slot=trace-title]:shimmer", p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</span>
+}
+
+templ Icon(props ...IconProps) {
+	{{ var p IconProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<span
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="trace-icon"
+		aria-hidden="true"
+		class={ utils.CN("cn-trace-icon flex shrink-0 items-center justify-center [&_svg]:pointer-events-none", p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</span>
+}
+
+templ Title(props ...TitleProps) {
+	{{ var p TitleProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<span
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="trace-title"
+		class={ utils.CN("cn-trace-title min-w-0 truncate motion-reduce:shimmer-none", p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</span>
+}
+
+templ Description(props ...DescriptionProps) {
+	{{ var p DescriptionProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<span
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="trace-description"
+		class={ utils.CN("cn-trace-description shrink-0 text-muted-foreground/70 tabular-nums", p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</span>
+}
+
+// Collapsible is a line that expands: a CollapsibleTrigger and a
+// CollapsibleContent.
+templ Collapsible(props ...CollapsibleProps) {
+	{{ var p CollapsibleProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	{{ p.Class = utils.CN("cn-trace-collapsible flex w-full min-w-0 flex-col", p.Class) }}
+	{{ p.Attributes = withSlot(p.Attributes, "trace-collapsible") }}
+	@collapsible.Collapsible(p) {
+		{ children... }
+	}
+}
+
+templ CollapsibleTrigger(props ...CollapsibleTriggerProps) {
+	{{ var p CollapsibleTriggerProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<button
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		class={ utils.CN("cn-trace-collapsible-trigger group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 cursor-pointer items-center text-left text-muted-foreground transition-colors outline-none hover:text-foreground has-[[data-status=error]]:text-destructive", p.Class) }
+		{ triggerAttributes(ctx, p.Attributes)... }
+	>
+		{ children... }
+		@Icon(IconProps{Class: "transition-transform group-aria-expanded/trace-collapsible-trigger:rotate-90"}) {
+			@icon.ChevronRight()
+		}
+	</button>
+}
+
+templ CollapsibleContent(props ...CollapsibleContentProps) {
+	{{ var p CollapsibleContentProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	@collapsible.Content(collapsible.ContentProps{
+		Class:       "cn-trace-collapsible-content h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] data-ending-style:h-0 data-starting-style:h-0",
+		Attributes:  withSlot(p.Attributes, "trace-collapsible-content"),
+		KeepMounted: p.KeepMounted,
+	}) {
+		<div
+			data-slot="trace-collapsible-content-inner"
+			class={ utils.CN("cn-trace-collapsible-content-inner min-w-0 wrap-break-word text-muted-foreground", p.Class) }
+		>
+			{ children... }
+		</div>
+	}
+}
+
+// withSlot returns attrs with slot as data-slot, unless attrs carry one.
+func withSlot(attrs templ.Attributes, slot string) templ.Attributes {
+	out := templ.Attributes{"data-slot": slot}
+	for name, value := range attrs {
+		out[name] = value
+	}
+	return out
+}
+
+// triggerAttributes are collapsible.Trigger's with this trigger's slot and
+// the caller's attributes on top.
+func triggerAttributes(ctx context.Context, attrs templ.Attributes) templ.Attributes {
+	out := collapsible.Trigger(ctx)
+	for name, value := range withSlot(attrs, "trace-collapsible-trigger") {
+		out[name] = value
+	}
+	return out
+}

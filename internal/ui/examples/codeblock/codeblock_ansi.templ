@@ -1,0 +1,43 @@
+package codeblock
+
+import (
+	"regexp"
+
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+)
+
+const codeBlockAnsiOutput = "$ pnpm test\n" +
+	"\x1b[32m✓\x1b[39m src/format.test.ts \x1b[2m(4 tests)\x1b[22m\n" +
+	"\x1b[32m✓\x1b[39m src/parse.test.ts \x1b[2m(7 tests)\x1b[22m\n" +
+	"\x1b[31m✗\x1b[39m src/stream.test.ts \x1b[2m(3 tests | 1 failed)\x1b[22m\n" +
+	"\n" +
+	"\x1b[31mAssertionError: expected 'hello' to be 'hello world'\x1b[39m\n" +
+	"\n" +
+	"Tests  \x1b[31m1 failed\x1b[39m | \x1b[32m13 passed\x1b[39m (14)"
+
+var codeBlockAnsiEscapes = regexp.MustCompile(`\x1b\[[\d;]*m`)
+
+templ CodeBlockAnsi() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					@icon.Terminal()
+					@templ.Raw("Terminal")
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockAnsiEscapes.ReplaceAllString(codeBlockAnsiOutput, "")})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+				for _, line := range modules.HighlightCode(ctx, codeBlockAnsiOutput, "ansi") {
+					@codeblock.Line() {
+						@templ.Raw(line)
+					}
+				}
+			}
+		}
+	</div>
+}

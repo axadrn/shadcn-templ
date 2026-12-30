@@ -1,0 +1,211 @@
+package subagent
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type subagentDemoTask struct{ Task string }
+
+type subagentDemoCommand struct{ Command string }
+
+type subagentDemoResult struct{ Stdout string }
+
+var subagentDemoSteps = []struct{ Command, Stdout string }{
+	{
+		"grep -rn cacheKey scripts",
+		"scripts/optimize_images.go:14:\tcacheKey := os.Getenv(\"COMMIT_SHA\")",
+	},
+	{
+		"sed -n 13,15p scripts/optimize_images.go",
+		"\tcacheDir := \".cache/images\"\n\tcacheKey := os.Getenv(\"COMMIT_SHA\")\n\tcached, err := restoreCache(cacheDir, cacheKey)",
+	},
+	{
+		"ls public/images | wc -l",
+		"1240",
+	},
+}
+
+// subagentDemoMessage is the subagent's own message after done steps, the
+// next one running.
+func subagentDemoMessage(done int, report string) ai.Message {
+	parts := []ai.Part{}
+	for i, step := range subagentDemoSteps[:min(done+1, len(subagentDemoSteps))] {
+		part := ai.Part{
+			Type:       "tool-runCommand",
+			ToolCallID: "step-" + strconv.Itoa(i),
+			State:      ai.StateInputAvailable,
+			Input:      subagentDemoCommand{step.Command},
+		}
+		if i < done {
+			part.State = ai.StateOutputAvailable
+			part.Output = subagentDemoResult{step.Stdout}
+		}
+		parts = append(parts, part)
+	}
+	if report != "" {
+		parts = append(parts, ai.Part{Type: "text", Text: report})
+	}
+	return ai.Message{ID: "research-agent", Role: ai.RoleAssistant, Parts: parts}
+}
+
+var subagentDemoChat = ai.CreateChat().
+	User("Why does image optimization rerun on every deploy?").
+	Assistant(func(w *ai.Writer) {
+		agent := w.Tool("researchAgent", ai.ToolOptions{
+			Input: subagentDemoTask{"Find out why image optimization reruns on every deploy."},
+		}).Sleep(600)
+		for i := range subagentDemoSteps {
+			agent.Preliminary(subagentDemoMessage(i, "")).Sleep(1000)
+		}
+		agent.Output(subagentDemoMessage(
+			len(subagentDemoSteps),
+			"The cache is keyed on the commit SHA, so every deploy misses it and optimizes all 1,240 images again.",
+		)).Sleep(400)
+		w.Text("Image optimization reruns because its cache is keyed on the commit SHA, which changes on every deploy. Key the cache on a hash of public/images instead, and unchanged images will be skipped.")
+	})
+
+templ SubagentDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "subagent-demo",
+		Initial: ai.State{Messages: subagentDemoChat.Get(), Status: ai.StatusReady},
+		View:    subagentDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return subagentDemoChat.Send(ai.State{}, subagentDemoChat.Get(1)[0], 20)
+		},
+	})
+}
+
+templ subagentDemoIcon(done, running bool) {
+	@trace.Icon() {
+		if done {
+			@icon.CircleCheck()
+		} else if running {
+			@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+		} else {
+			@icon.CircleAlert()
+		}
+	}
+}
+
+templ subagentDemoStep(part ai.Part, running bool) {
+	{{ command := part.Input.(subagentDemoCommand).Command }}
+	if part.State == ai.StateOutputAvailable {
+		@trace.Collapsible(trace.CollapsibleProps{ID: "subagent-demo-" + part.ToolCallID}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@subagentDemoIcon(true, false)
+					@trace.Title() {
+						Ran { command }
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						{ part.Output.(subagentDemoResult).Stdout }
+					}
+				}
+			}
+		}
+	} else {
+		@trace.Line(trace.LineProps{
+			Status:     utils.IfElse(running, trace.StatusRunning, trace.StatusError),
+			Attributes: ai.Key(part.ToolCallID),
+		}) {
+			@subagentDemoIcon(false, running)
+			@trace.Title() {
+				{ utils.IfElse(running, "Running", "Failed to run") } { command }
+			}
+		}
+	}
+}
+
+templ subagentDemoLine(done, running bool) {
+	@trace.Line(trace.LineProps{Status: utils.IfElse(done, "", utils.IfElse(running, trace.StatusRunning, trace.StatusError))}) {
+		@subagentDemoIcon(done, running)
+		@trace.Title() {
+			{ utils.IfElse(done, "Ran", utils.IfElse(running, "Running", "Failed to run")) } the research subagent
+		}
+	}
+}
+
+templ subagentDemoRow(part ai.Part, streaming bool) {
+	{{ done := part.State == ai.StateOutputAvailable && !part.Preliminary }}
+	{{ running := !done && part.State != ai.StateOutputError && streaming }}
+	if agent, ok := part.Output.(ai.Message); ok {
+		@trace.Collapsible(trace.CollapsibleProps{ID: "subagent-demo-" + part.ToolCallID, DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@subagentDemoLine(done, running)
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true, Class: "flex flex-col gap-3"}) {
+				@trace.Trace() {
+					for _, step := range agent.Parts {
+						if step.Type == "tool-runCommand" {
+							@subagentDemoStep(step, running)
+						}
+					}
+				}
+				if report := ai.MessageText(agent); report != "" {
+					<p>{ report }</p>
+				}
+			}
+		}
+	} else {
+		@subagentDemoLine(done, running)
+	}
+}
+
+templ subagentDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if len(m.Parts) > 0 {
+							@trace.Trace() {
+								for _, part := range m.Parts {
+									if part.Type == "tool-researchAgent" {
+										@subagentDemoRow(part, streaming)
+									}
+								}
+							}
+						}
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

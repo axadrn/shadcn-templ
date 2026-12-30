@@ -34,6 +34,7 @@
 package utils
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -142,6 +143,8 @@ func GetRawConfig(cwd string) (*RawConfig, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Editors on Windows can save JSON with a byte order mark.
+	data = bytes.TrimPrefix(data, []byte("\ufeff"))
 	var raw RawConfig
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, fmt.Errorf("invalid configuration found in %s: %w", filepath.Join(cwd, ConfigFileName), err)

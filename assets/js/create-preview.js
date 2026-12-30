@@ -371,6 +371,11 @@
     // updates take over from here.
     applyParams(readInitialParams());
 
+    // design-system-provider.tsx isReady: nothing shows before the design is
+    // applied.
+    var pending = document.querySelector("[data-templ-create-pending]");
+    if (pending) pending.remove();
+
     window.addEventListener("message", function (event) {
       if (event.origin !== window.location.origin) return;
       var data = event.data;

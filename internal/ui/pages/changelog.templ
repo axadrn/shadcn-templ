@@ -47,7 +47,6 @@ templ Changelog(entries []*service.ChangelogPage) {
 		"Latest updates and announcements.",
 		changelogTOC(entries),
 	) {
-		@modules.DocsCodeToggleScript()
 		<div class="flex w-full flex-1 flex-col gap-6">
 			<div class="flex flex-col gap-2">
 				<div class="flex items-center justify-between">
@@ -105,7 +104,6 @@ templ ChangelogEntry(entry *service.ChangelogPage) {
 		entry.Description,
 		entry.TOC,
 	) {
-		@modules.DocsCodeToggleScript()
 		<div class="flex w-full flex-1 flex-col gap-6">
 			@modules.DocsPageHeader(entry.Title, entry.Description, "", "")
 			<div class="typeset w-full flex-1 pb-16 sm:pb-0">

@@ -1,0 +1,854 @@
+package trace
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/badge"
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/dialog"
+	"github.com/axadrn/shadcn-templ/v2/components/example"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/item"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/sheet"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+const traceExampleReasoningText = `The user wants to know why the checkout deploy is slow, so I should start from the build log instead of guessing.
+
+The install and compile steps finish in under a minute. Image optimization takes almost four, and it runs on every deploy because the cache key includes the commit hash.
+
+Keying the cache on the lockfile and the image directory should let most deploys skip that step entirely.`
+
+// TraceExample is trace-example.tsx. IconPlaceholder renders its lucide icon.
+templ TraceExample() {
+	@example.Wrapper() {
+		@traceExampleChat()
+		@traceExampleRows()
+		@traceExampleToolCalls()
+		@traceExampleReasoning()
+		@traceExampleChainOfThought()
+		@traceExampleTask()
+		@traceExampleSources()
+		@traceExampleTurn()
+	}
+}
+
+type traceExampleWeatherInput struct {
+	City string `json:"city"`
+}
+
+type traceExampleWeather struct {
+	Location    string
+	Temperature int
+	Condition   string
+}
+
+type traceExampleSearchInput struct {
+	Query string `json:"query"`
+}
+
+type traceExampleLink struct{ Title, URL string }
+
+type traceExampleFetchInput struct {
+	URL string `json:"url"`
+}
+
+type traceExamplePage struct {
+	Status         int
+	Title, Excerpt string
+}
+
+type traceExampleReadInput struct {
+	Path string `json:"path"`
+}
+
+type traceExampleFile struct{ Path, Content string }
+
+type traceExampleCommandInput struct {
+	Command string `json:"command"`
+}
+
+type traceExampleCommandOutput struct{ Stdout string }
+
+const traceExampleReadme = `# Acme Chat
+
+A chat app built with Go, templ and htmx.
+
+## Getting started
+
+go mod download
+task dev
+
+## Chat route
+
+internal/chat/stream.go streams responses as server-sent events.
+Set CHAT_MODEL_API_KEY in .env.local.`
+
+var traceExampleChatbot = ai.CreateChat().
+	User("What's the weather in Lisbon and Tokyo?").
+	Sleep(800).
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning("The user wants the weather in two cities. I'll look both up at once, then compare them in a sentence.")
+		w.Tool("getWeather", ai.ToolOptions{Input: traceExampleWeatherInput{"Lisbon"}}).
+			Sleep(1200).
+			Output(traceExampleWeather{"Lisbon, Portugal", 18, "Mainly clear"})
+		w.Tool("getWeather", ai.ToolOptions{Input: traceExampleWeatherInput{"Tokyo"}}).
+			Sleep(600).
+			Output(traceExampleWeather{"Tokyo, Japan", 26, "Clear sky"})
+		w.Text("Lisbon is 18°C and mainly clear. Tokyo is warmer at 26°C under a clear sky.")
+	}).
+	User("Search Wikipedia for the Voyager probes and summarise with sources.").
+	Sleep(800).
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning("Start with a Wikipedia search. The Voyager 1 article should say where the probe is now.")
+		w.Tool("searchWikipedia", ai.ToolOptions{Input: traceExampleSearchInput{"Voyager probes"}}).
+			Sleep(1000).
+			Output([]traceExampleLink{
+				{"Voyager program", "https://en.wikipedia.org/wiki/Voyager_program"},
+				{"Voyager 1", "https://en.wikipedia.org/wiki/Voyager_1"},
+				{"Voyager 2", "https://en.wikipedia.org/wiki/Voyager_2"},
+			})
+		w.Tool("fetchPage", ai.ToolOptions{Input: traceExampleFetchInput{"https://en.wikipedia.org/wiki/Voyager_1"}}).
+			Sleep(900).
+			Output(traceExamplePage{
+				Status:  200,
+				Title:   "Voyager 1 - Wikipedia",
+				Excerpt: "Voyager 1 is a space probe launched by NASA on September 5, 1977. It is the most distant human-made object from Earth.",
+			})
+		w.Text("NASA launched both Voyager probes in 1977 to study the outer planets. Both have since reached interstellar space, and Voyager 1 is the most distant human-made object from Earth.")
+		w.SourceURL("https://en.wikipedia.org/wiki/Voyager_program", "Voyager program")
+		w.SourceURL("https://en.wikipedia.org/wiki/Voyager_1", "Voyager 1")
+	}).
+	User("Read the README and the changelog, then check the Node version.").
+	Sleep(800).
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning("Read both files first. Running a command needs the user's approval.")
+		w.Tool("readFile", ai.ToolOptions{Input: traceExampleReadInput{"README.md"}}).
+			Sleep(700).
+			Output(traceExampleFile{"README.md", traceExampleReadme})
+		w.Tool("readFile", ai.ToolOptions{Input: traceExampleReadInput{"CHANGELOG.md"}}).
+			Sleep(500).
+			Error("ENOENT: no such file or directory, open 'CHANGELOG.md'")
+		w.Tool("runCommand", ai.ToolOptions{
+			Input:         traceExampleCommandInput{"node --version"},
+			NeedsApproval: true,
+			Output:        traceExampleCommandOutput{"v24.18.0"},
+		})
+	}).
+	Continue(func(w *ai.Writer, call ai.ToolCall) {
+		if call.Approved {
+			w.Text("The README covers setup and the chat route. There is no changelog. The project runs on Node v24.18.0.")
+		} else {
+			w.Text("The README covers setup and the chat route. There is no changelog. I didn't run the command.")
+		}
+	})
+
+// traceExampleAction answers the actions of both chats.
+func traceExampleAction(chat *ai.Chat) func(ai.State, string) []ai.Step[ai.State] {
+	return func(s ai.State, action string) []ai.Step[ai.State] {
+		switch action {
+		case "send":
+			return chat.Send(s, *chat.Next(s.Messages), 20)
+		case "approve", "deny":
+			parts := s.Messages[len(s.Messages)-1].Parts
+			return chat.Respond(s, parts[len(parts)-1].Approval.ID, action == "approve", 20)
+		default:
+			return []ai.Step[ai.State]{{State: traceExampleInitial}}
+		}
+	}
+}
+
+var traceExampleInitial = ai.State{Messages: []ai.Message{}, Status: ai.StatusReady}
+
+templ traceExampleChat() {
+	@example.Example(example.Props{Title: "Chat", ContainerClass: "md:col-span-2"}) {
+		@ai.Demo(ai.DemoProps[ai.State]{
+			ID:      "trace-example-chat",
+			Initial: traceExampleInitial,
+			View:    traceExampleChatView,
+			Update:  traceExampleAction(traceExampleChatbot),
+		})
+	}
+}
+
+templ traceExampleChatView(s ai.State) {
+	<div class="flex min-h-96 w-full max-w-xl flex-col gap-6 text-sm">
+		for i, m := range s.Messages {
+			@traceExampleMessage(m, s.Busy() && i == len(s.Messages)-1)
+		}
+		if s.Status == ai.StatusSubmitted {
+			@trace.Trace() {
+				@traceExampleActivity("", trace.StatusRunning, icon.Brain(), "Thinking", nil)
+			}
+		}
+		@traceExampleSend(s.Busy(), traceExampleChatbot.Next(s.Messages) != nil)
+	</div>
+}
+
+templ traceExampleSend(busy, more bool) {
+	@button.Button(button.Props{
+		Variant:    button.VariantOutline,
+		Size:       button.SizeSm,
+		Class:      "mt-auto self-start",
+		Disabled:   busy,
+		Attributes: ai.On(utils.IfElse(more, "send", "reset")),
+	}) {
+		{ utils.IfElse(more, "Send message", "Reset") }
+	}
+}
+
+templ traceExampleMessage(m ai.Message, streaming bool) {
+	if m.Role == ai.RoleUser {
+		@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+			@message.Content() {
+				@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+					@bubble.Content() {
+						{ ai.MessageText(m) }
+					}
+				}
+			}
+		}
+	} else {
+		{{ runs, sources := traceExampleGroupParts(m.Parts) }}
+		@message.Message(message.Props{Align: message.AlignStart, Attributes: ai.Key(m.ID)}) {
+			@message.Content(message.ContentProps{Class: "gap-3"}) {
+				for _, run := range runs {
+					switch run.kind {
+						case "text":
+							<p class="leading-relaxed" { ai.Key(run.key)... }>{ run.text }</p>
+						case "approval":
+							@traceExampleApproval(run.parts[0])
+						default:
+							@trace.Trace(trace.Props{Attributes: ai.Key(run.key)}) {
+								for i, part := range run.parts {
+									if part.Type == "reasoning" {
+										@traceExampleThought(fmt.Sprintf("trace-example-%s-%s-reasoning-%d", m.ID, run.key, i), part, streaming)
+									} else {
+										@traceExampleTool(part, streaming)
+									}
+								}
+							}
+					}
+				}
+				if !streaming && len(sources) > 0 {
+					@trace.Trace() {
+						@traceExampleActivity(
+							"trace-example-"+m.ID+"-sources",
+							"",
+							icon.Link(),
+							"Used "+strconv.Itoa(len(sources))+" sources",
+							traceExampleLinks(sources),
+						)
+					}
+				}
+			}
+		}
+	}
+}
+
+type traceExampleRun struct {
+	kind  string
+	key   string
+	text  string
+	parts []ai.Part
+}
+
+// traceExampleGroupParts makes one group of each run of reasoning and tool
+// parts. A text part or a pending approval ends the run. Sources are shown
+// once at the end.
+func traceExampleGroupParts(parts []ai.Part) (runs []*traceExampleRun, sources []traceExampleLink) {
+	for i, part := range parts {
+		var last *traceExampleRun
+		if len(runs) > 0 {
+			last = runs[len(runs)-1]
+		}
+		isTool := strings.HasPrefix(part.Type, "tool-")
+		switch {
+		case part.Type == "source-url":
+			link := traceExampleLink{part.Title, part.URL}
+			if !slices.Contains(sources, link) {
+				sources = append(sources, link)
+			}
+		case part.Type == "text":
+			if last != nil && last.kind == "text" {
+				last.text += part.Text
+			} else if strings.TrimSpace(part.Text) != "" {
+				runs = append(runs, &traceExampleRun{kind: "text", key: fmt.Sprintf("text-%d", i), text: part.Text})
+			}
+		case isTool && part.State == ai.StateApprovalRequested:
+			runs = append(runs, &traceExampleRun{kind: "approval", key: part.ToolCallID, parts: []ai.Part{part}})
+		case part.Type == "reasoning" || isTool:
+			if last != nil && last.kind == "activity" {
+				last.parts = append(last.parts, part)
+			} else {
+				runs = append(runs, &traceExampleRun{kind: "activity", key: fmt.Sprintf("activity-%d", i), parts: []ai.Part{part}})
+			}
+		}
+	}
+	return runs, sources
+}
+
+templ traceExampleThought(id string, part ai.Part, streaming bool) {
+	{{ running := streaming && part.State == ai.StateStreaming }}
+	{{ status := utils.IfElse(running, trace.StatusRunning, "") }}
+	{{ title := utils.IfElse(running, "Thinking", "Thought") }}
+	if text := strings.TrimSpace(part.Text); text == "" {
+		@traceExampleActivity(id, status, icon.Brain(), title, nil)
+	} else {
+		@trace.Collapsible(trace.CollapsibleProps{ID: id, Open: utils.Ptr(running), Attributes: ai.Key(id)}) {
+			@trace.CollapsibleTrigger() {
+				@traceExampleLine(status, icon.Brain(), title, nil)
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+				{ text }
+			}
+		}
+	}
+}
+
+templ traceExampleTool(part ai.Part, streaming bool) {
+	switch input := part.Input.(type) {
+		case traceExampleWeatherInput:
+			@traceExampleToolRow(part, streaming, icon.Sun(), traceExampleTitles{
+				running: "Getting weather for " + input.City,
+				done:    "Got weather for " + input.City,
+				failed:  "Couldn't get weather for " + input.City,
+			}, traceExampleOutput(part))
+		case traceExampleSearchInput:
+			@traceExampleToolRow(part, streaming, icon.BookOpen(), traceExampleTitles{
+				running: "Searching Wikipedia for “" + input.Query + "”",
+				done:    "Searched Wikipedia for “" + input.Query + "”",
+				failed:  "Couldn't search Wikipedia for “" + input.Query + "”",
+			}, traceExampleOutput(part))
+		case traceExampleFetchInput:
+			{{ url := strings.TrimPrefix(input.URL, "https://") }}
+			@traceExampleToolRow(part, streaming, icon.Globe(), traceExampleTitles{
+				running: "Fetching " + url,
+				done:    "Fetched " + url,
+				failed:  "Couldn't fetch " + url,
+			}, traceExampleOutput(part))
+		case traceExampleReadInput:
+			if file, ok := part.Output.(traceExampleFile); ok {
+				@traceExampleReadFile("trace-example-"+part.ToolCallID, file)
+			} else {
+				@traceExampleToolRow(part, streaming, icon.FileText(), traceExampleTitles{
+					running: "Reading " + input.Path,
+					done:    "Read " + input.Path,
+					failed:  "Couldn't read " + input.Path,
+				}, nil)
+			}
+		case traceExampleCommandInput:
+			@traceExampleToolRow(part, streaming, icon.Terminal(), traceExampleTitles{
+				running: "Running " + input.Command,
+				done:    "Ran " + input.Command,
+				failed:  "Couldn't run " + input.Command,
+				denied:  "Denied " + input.Command,
+			}, traceExampleOutput(part))
+	}
+}
+
+// traceExampleOutput is what the finished row of a tool expands to show.
+templ traceExampleOutput(part ai.Part) {
+	switch output := part.Output.(type) {
+		case traceExampleWeather:
+			@traceExampleInputOutput(part.Input, fmt.Sprintf("%s\n%d°C, %s", output.Location, output.Temperature, output.Condition))
+		case []traceExampleLink:
+			@traceExampleLinks(output)
+		case traceExamplePage:
+			@traceExampleInputOutput(part.Input, fmt.Sprintf("HTTP %d · %s\n\n%s", output.Status, output.Title, output.Excerpt))
+		case traceExampleCommandOutput:
+			@traceExampleCode(codeblock.VariantDefault, output.Stdout)
+	}
+}
+
+type traceExampleTitles struct{ running, done, failed, denied string }
+
+// traceExampleToolRow maps a tool part's state to a row.
+templ traceExampleToolRow(part ai.Part, streaming bool, glyph templ.Component, titles traceExampleTitles, output templ.Component) {
+	{{ running := utils.IfElse(streaming, trace.StatusRunning, "") }}
+	switch part.State {
+		case ai.StateInputAvailable:
+			@traceExampleActivity("trace-example-"+part.ToolCallID, running, glyph, titles.running, nil)
+		case ai.StateApprovalResponded:
+			if *part.Approval.Approved {
+				@traceExampleActivity("trace-example-"+part.ToolCallID, running, glyph, titles.running, nil)
+			} else {
+				@traceExampleActivity("trace-example-"+part.ToolCallID, "", glyph, titles.denied, nil)
+			}
+		case ai.StateOutputDenied:
+			@traceExampleActivity("trace-example-"+part.ToolCallID, "", glyph, titles.denied, nil)
+		case ai.StateOutputError:
+			@traceExampleActivity("trace-example-"+part.ToolCallID, trace.StatusError, glyph, titles.failed, traceExampleCode(codeblock.VariantDestructive, part.ErrorText))
+		case ai.StateOutputAvailable:
+			@traceExampleActivity("trace-example-"+part.ToolCallID, "", glyph, titles.done, output)
+	}
+}
+
+// traceExampleActivity is static when there is nothing to show, expandable
+// otherwise.
+templ traceExampleActivity(id string, status trace.Status, glyph templ.Component, title string, content templ.Component) {
+	if content == nil {
+		@trace.Line(trace.LineProps{Status: status, Attributes: ai.Key(id)}) {
+			@trace.Icon() {
+				@glyph
+			}
+			@trace.Title() {
+				{ title }
+			}
+		}
+	} else {
+		@trace.Collapsible(trace.CollapsibleProps{ID: id, Attributes: ai.Key(id)}) {
+			@trace.CollapsibleTrigger() {
+				@traceExampleLine(status, glyph, title, nil)
+			}
+			@trace.CollapsibleContent() {
+				@content
+			}
+		}
+	}
+}
+
+// traceExampleLine is a TraceLine: an icon, the title and an icon that says
+// where the line leads. Both icons may be nil.
+templ traceExampleLine(status trace.Status, glyph templ.Component, title string, after templ.Component) {
+	@trace.Line(trace.LineProps{Status: status}) {
+		if glyph != nil {
+			@trace.Icon() {
+				@glyph
+			}
+		}
+		@trace.Title() {
+			{ title }
+		}
+		if after != nil {
+			@trace.Icon() {
+				@after
+			}
+		}
+	}
+}
+
+// traceExampleApproval: a pending approval is a prompt, not activity, so it
+// is an Item. Once answered, the tool part renders as a Trace row again.
+templ traceExampleApproval(part ai.Part) {
+	@item.Item(item.Props{Variant: item.VariantOutline, Size: item.SizeSm, Attributes: ai.Key(part.ToolCallID)}) {
+		@item.Media(item.MediaProps{Variant: item.MediaVariantIcon}) {
+			@icon.Terminal()
+		}
+		@item.Content() {
+			@item.Title() {
+				Run { part.Input.(traceExampleCommandInput).Command }?
+			}
+			@item.Description() {
+				The command runs in this project.
+			}
+		}
+		@item.Actions() {
+			@button.Button(button.Props{Size: button.SizeSm, Variant: button.VariantOutline, Attributes: ai.On("deny")}) {
+				Deny
+			}
+			@button.Button(button.Props{Size: button.SizeSm, Attributes: ai.On("approve")}) {
+				Approve
+			}
+		}
+	}
+}
+
+templ traceExampleLinks(links []traceExampleLink) {
+	@trace.Trace() {
+		for _, link := range links {
+			<a href={ templ.SafeURL(link.URL) } target="_blank" rel="noreferrer">
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.Globe()
+					}
+					@trace.Title() {
+						{ link.Title }<span class="sr-only">{ " (opens in a new tab)" }</span>
+					}
+					@trace.Icon() {
+						@icon.ArrowUpRight()
+					}
+				}
+			</a>
+		}
+	}
+}
+
+templ traceExampleReadFile(id string, file traceExampleFile) {
+	@sheet.Sheet(sheet.Props{ID: id}) {
+		<button data-templ-key={ id } { sheet.Trigger(ctx)... }>
+			@traceExampleLine("", icon.FileText(), "Read "+file.Path, icon.ChevronRight())
+		</button>
+		@sheet.Content() {
+			@sheet.Header() {
+				@sheet.Title(sheet.TitleProps{Class: "font-mono"}) {
+					{ file.Path }
+				}
+				@sheet.Description() {
+					{ strconv.Itoa(len(strings.Split(file.Content, "\n"))) } lines
+				}
+			}
+			@codeblock.CodeBlock(codeblock.Props{Class: "mx-4 mb-4 min-h-0 w-auto flex-1"}) {
+				@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+					{ file.Content }
+				}
+			}
+		}
+	}
+}
+
+func traceExampleJSON(input any) string {
+	b, _ := json.Marshal(input)
+	return string(b)
+}
+
+templ traceExampleInputOutput(input any, output string) {
+	<div class="flex flex-col gap-2">
+		@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					Input
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+				{ traceExampleJSON(input) }
+			}
+		}
+		@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					Output
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+				{ output }
+			}
+		}
+	</div>
+}
+
+templ traceExampleCode(variant codeblock.Variant, code string) {
+	@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm, Variant: variant}) {
+		@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+			{ code }
+		}
+	}
+}
+
+templ traceExampleRows() {
+	@example.Example(example.Props{Title: "Rows"}) {
+		@trace.Trace(trace.Props{Class: "max-w-md"}) {
+			@traceExampleLine(trace.StatusRunning, icon.FileSearch(), "Scanning 52 files", nil)
+			@trace.Collapsible() {
+				@trace.CollapsibleTrigger() {
+					@traceExampleLine("", icon.Terminal(), "Ran node --version", nil)
+				}
+				@trace.CollapsibleContent() {
+					@traceExampleCode(codeblock.VariantDefault, "v24.18.0")
+				}
+			}
+			<a href="#rows">
+				@traceExampleLine("", icon.FileText(), "Read internal/service/docs.go", icon.ChevronRight())
+			</a>
+			@sheet.Sheet() {
+				<button { sheet.Trigger(ctx)... }>
+					@traceExampleLine("", icon.FileSearch(), "Explored 4 files", icon.ChevronRight())
+				</button>
+				@sheet.Content() {
+					@sheet.Header() {
+						@sheet.Title() {
+							Explored 4 files
+						}
+						@sheet.Description() {
+							Files read while preparing the response.
+						}
+					}
+					<ul class="flex flex-col gap-2 px-4 font-mono text-xs">
+						<li>internal/service/docs.go</li>
+						<li>internal/registry/registry.go</li>
+						<li>cmd/docs/main.go</li>
+						<li>go.mod</li>
+					</ul>
+				}
+			}
+			@dialog.Dialog() {
+				<button { dialog.Trigger(ctx)... }>
+					@traceExampleLine("", icon.Globe(), "Searched the web for cache keys", icon.ChevronRight())
+				</button>
+				@dialog.Content() {
+					@dialog.Header() {
+						@dialog.Title() {
+							Searched the web for cache keys
+						}
+						@dialog.Description() {
+							Three results were used in the response.
+						}
+					}
+					<ul class="flex flex-col gap-2 text-sm">
+						<li>Caching build outputs</li>
+						<li>Image optimization reference</li>
+						<li>Deploy hooks and cache keys</li>
+					</ul>
+				}
+			}
+		}
+	}
+}
+
+templ traceExampleToolCalls() {
+	@example.Example(example.Props{Title: "Tool Calls"}) {
+		@trace.Trace(trace.Props{Class: "max-w-md"}) {
+			@trace.Collapsible() {
+				@trace.CollapsibleTrigger() {
+					@traceExampleLine(trace.StatusRunning, icon.Terminal(), "Running npm --version", nil)
+				}
+				@trace.CollapsibleContent() {
+					@traceExampleCode(codeblock.VariantDefault, "$ npm --version")
+				}
+			}
+			@trace.Collapsible() {
+				@trace.CollapsibleTrigger() {
+					@traceExampleLine("", icon.Globe(), "Searched the web for app getting started installation", nil)
+				}
+				@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "flex flex-wrap gap-1.5"}) {
+					@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+						example.com/docs/install
+					}
+					@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+						example.com/blog/getting-started
+					}
+				}
+			}
+			@traceExampleLine("", icon.Search(), "Searched for minimumReleaseAge", nil)
+			@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+				@trace.CollapsibleTrigger() {
+					@traceExampleLine("", icon.Terminal(), "Ran node --version", nil)
+				}
+				@trace.CollapsibleContent() {
+					@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+						@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+							{ "$ node --version\nv24.18.0" }
+						}
+					}
+				}
+			}
+			@trace.Collapsible() {
+				@trace.CollapsibleTrigger() {
+					@traceExampleLine(trace.StatusError, icon.Terminal(), "Failed to run pnpm --version", nil)
+				}
+				@trace.CollapsibleContent() {
+					@traceExampleCode(codeblock.VariantDestructive, "command not found: pnpm")
+				}
+			}
+		}
+	}
+}
+
+var traceExampleReasoningChat = ai.CreateChat().
+	User("Why is the checkout deploy so slow?").
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning(traceExampleReasoningText, ai.TextOptions{Delay: utils.Ptr(60)})
+		w.Sleep(400)
+		w.Text("Image optimization is the bottleneck. It reruns on every deploy because the cache key includes the commit hash. Key it on the lockfile and the image directory instead.")
+	})
+
+templ traceExampleReasoning() {
+	@example.Example(example.Props{Title: "Reasoning"}) {
+		<div class="flex w-full max-w-md flex-col gap-8">
+			@trace.Collapsible() {
+				@trace.CollapsibleTrigger() {
+					@traceExampleLine("", nil, "Thought for 12 seconds", nil)
+				}
+				@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+					{ traceExampleReasoningText }
+				}
+			}
+			@ai.Demo(ai.DemoProps[ai.State]{
+				ID:      "trace-example-reasoning",
+				Initial: traceExampleInitial,
+				View:    traceExampleReasoningView,
+				Update:  traceExampleAction(traceExampleReasoningChat),
+			})
+		</div>
+	}
+}
+
+templ traceExampleReasoningView(s ai.State) {
+	<div class="flex min-h-80 flex-col gap-4 border-t pt-8">
+		for i, m := range s.Messages {
+			{{ live := s.Status == ai.StatusStreaming && i == len(s.Messages)-1 }}
+			for _, part := range m.Parts {
+				if part.Type == "reasoning" {
+					@trace.Trace(trace.Props{Attributes: ai.Key(m.ID + "-trace")}) {
+						@traceExampleThinking("trace-example-reasoning-"+m.ID, part.Text, live && part.State == ai.StateStreaming)
+					}
+				} else {
+					<p class={ utils.IfElse(m.Role == ai.RoleUser, "text-sm font-medium", "text-sm leading-relaxed") } { ai.Key(m.ID + "-text")... }>{ part.Text }</p>
+				}
+			}
+		}
+		@traceExampleSend(s.Busy(), traceExampleReasoningChat.Next(s.Messages) != nil)
+	</div>
+}
+
+templ traceExampleThinking(id, text string, running bool) {
+	@trace.Collapsible(trace.CollapsibleProps{ID: id, Open: utils.Ptr(running && text != "")}) {
+		@trace.CollapsibleTrigger() {
+			@traceExampleLine(utils.IfElse(running, trace.StatusRunning, ""), nil, utils.IfElse(running, "Thinking", "Thought"), nil)
+		}
+		@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+			{ text }
+		}
+	}
+}
+
+templ traceExampleChainOfThought() {
+	@example.Example(example.Props{Title: "Chain of Thought"}) {
+		@trace.Collapsible(trace.CollapsibleProps{Class: "max-w-md", DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@traceExampleLine(trace.StatusRunning, nil, "Looking into the slow deploy", nil)
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					@trace.Collapsible() {
+						@trace.CollapsibleTrigger() {
+							@traceExampleLine("", icon.Search(), "Searched for the checkout build log", nil)
+						}
+						@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "flex flex-wrap gap-1.5"}) {
+							@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+								templ.guide
+							}
+							@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+								github.com
+							}
+							@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+								pkg.go.dev
+							}
+						}
+					}
+					@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+						@trace.CollapsibleTrigger() {
+							@traceExampleLine("", icon.FileText(), "Read the last twelve deploys", nil)
+						}
+						@trace.CollapsibleContent() {
+							Image optimization takes almost four minutes on every deploy.
+							The other steps finish in under a minute.
+						}
+					}
+					@trace.Collapsible() {
+						@trace.CollapsibleTrigger() {
+							@traceExampleLine(trace.StatusRunning, icon.Search(), "Searching for the cache key", nil)
+						}
+						@trace.CollapsibleContent() {
+							@traceExampleCode(codeblock.VariantDefault, "cache key image optimization")
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+templ traceExampleTask() {
+	@example.Example(example.Props{Title: "Task"}) {
+		@trace.Collapsible(trace.CollapsibleProps{Class: "max-w-md", DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@traceExampleLine("", nil, "Found the project files", nil)
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					@traceExampleLine("", icon.Search(), "Searched for ui/home.templ", nil)
+					<a href="#task">
+						@traceExampleLine("", icon.FileText(), "Read ui/home.templ", icon.ChevronRight())
+					</a>
+					@traceExampleLine("", icon.FileSearch(), "Scanned 52 files", nil)
+					<a href="#task">
+						@traceExampleLine("", icon.FileText(), "Read ui/layout.templ", icon.ChevronRight())
+					</a>
+				}
+			}
+		}
+	}
+}
+
+var traceExampleSourceLinks = []traceExampleLink{
+	{"Caching build outputs | example.com", "https://example.com/docs/caching"},
+	{"Image optimization reference | example.com", "https://example.com/docs/images"},
+	{"Deploy hooks and cache keys | example.com", "https://example.com/docs/deploy-hooks"},
+}
+
+templ traceExampleSources() {
+	@example.Example(example.Props{Title: "Sources"}) {
+		@trace.Collapsible(trace.CollapsibleProps{Class: "max-w-md", DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@traceExampleLine("", nil, "Used "+strconv.Itoa(len(traceExampleSourceLinks))+" sources", nil)
+			}
+			@trace.CollapsibleContent() {
+				@traceExampleLinks(traceExampleSourceLinks)
+			}
+		}
+	}
+}
+
+templ traceExampleTurn() {
+	@example.Example(example.Props{Title: "Whole Turn", ContainerClass: "md:col-span-2"}) {
+		@trace.Collapsible(trace.CollapsibleProps{Class: "max-w-md", DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@traceExampleLine(trace.StatusError, nil, "Worked for 2m 4s, 1 command failed", nil)
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true, Class: "flex flex-col gap-2"}) {
+				@trace.Trace() {
+					@trace.Collapsible() {
+						@trace.CollapsibleTrigger() {
+							@traceExampleLine("", icon.Brain(), "Thought for 12 seconds", nil)
+						}
+						@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+							{ traceExampleReasoningText }
+						}
+					}
+					@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+						@trace.CollapsibleTrigger() {
+							@traceExampleLine(trace.StatusError, icon.Terminal(), "Ran 3 commands, 1 failed", nil)
+						}
+						@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+							@trace.Trace() {
+								@trace.Collapsible() {
+									@trace.CollapsibleTrigger() {
+										@traceExampleLine("", icon.Terminal(), "Ran node --version", nil)
+									}
+									@trace.CollapsibleContent() {
+										@traceExampleCode(codeblock.VariantDefault, "v24.18.0")
+									}
+								}
+								@traceExampleLine("", icon.Terminal(), "Ran mkdir -p dist", nil)
+								@trace.Collapsible() {
+									@trace.CollapsibleTrigger() {
+										@traceExampleLine(trace.StatusError, icon.Terminal(), "Failed to run pnpm --version", nil)
+									}
+									@trace.CollapsibleContent() {
+										@traceExampleCode(codeblock.VariantDestructive, "command not found: pnpm")
+									}
+								}
+							}
+						}
+					}
+				}
+				<p>Node is installed and pnpm is not. Reading the docs config.</p>
+				@trace.Trace() {
+					<a href="#whole-turn">
+						@traceExampleLine("", icon.FileText(), "Read internal/service/docs.go", icon.ChevronRight())
+					</a>
+				}
+			}
+		}
+	}
+}

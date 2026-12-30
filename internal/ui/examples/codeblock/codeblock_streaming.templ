@@ -1,0 +1,212 @@
+package codeblock
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+)
+
+type codeblockStreamingBlock struct {
+	Title       string
+	Language    string
+	Code        string
+	LineNumbers bool
+	Highlight   []int
+	Diff        bool
+}
+
+var codeblockStreamingBlocks = []codeblockStreamingBlock{
+	{
+		Title:       "debounce/debounce.go",
+		Language:    "go",
+		LineNumbers: true,
+		Code: `func Debounce[T any](delay time.Duration, fn func(T)) func(T) {
+	var timer *time.Timer
+
+	return func(value T) {
+		if timer != nil {
+			timer.Stop()
+		}
+		timer = time.AfterFunc(delay, func() { fn(value) })
+	}
+}`,
+	},
+	{
+		Language: "bash",
+		Code:     "shadcn-templ add codeblock",
+	},
+	{
+		Title:       "search/search.go",
+		Language:    "go",
+		LineNumbers: true,
+		Diff:        true,
+		Code: ` func Search(input *Input) error {
+ 	results := NewResults()
+-	input.OnChange(results.Find)
++	find := Debounce(300*time.Millisecond, results.Find)
++	input.OnChange(find)
+
+ 	return results.Show(input)
+ }`,
+	},
+	{
+		Title:       "handlers/chat.go",
+		Language:    "go",
+		LineNumbers: true,
+		Highlight:   []int{5, 6, 7, 8},
+		Code: `import "github.com/a-h/templ"
+
+func Chat(w http.ResponseWriter, r *http.Request) {
+	messages := readMessages(r)
+
+	stream := llm.Stream(r.Context(), llm.Request{
+		Model:    "claude-sonnet-4.5",
+		Messages: messages,
+	})
+
+	templ.Handler(answer(stream), templ.WithStreaming()).ServeHTTP(w, r)
+}`,
+	},
+	{
+		Title:    ".env",
+		Language: "bash",
+		Code:     "ANTHROPIC_API_KEY=your-api-key",
+	},
+}
+
+// codeblockStreamingSource is the first n bytes of the code. A diff row
+// starts with +, - or a space, the marker is not part of the code.
+func codeblockStreamingSource(block codeblockStreamingBlock, n int) string {
+	code := block.Code[:min(n, len(block.Code))]
+	if !block.Diff {
+		return code
+	}
+	rows := strings.Split(code, "\n")
+	for i, row := range rows {
+		if row != "" {
+			rows[i] = row[1:]
+		}
+	}
+	return strings.Join(rows, "\n")
+}
+
+func codeblockStreamingVariant(block codeblockStreamingBlock, index int) codeblock.LineVariant {
+	if block.Diff {
+		row := strings.Split(block.Code, "\n")[index]
+		if strings.HasPrefix(row, "+") {
+			return codeblock.LineVariantAdded
+		}
+		if strings.HasPrefix(row, "-") {
+			return codeblock.LineVariantRemoved
+		}
+	}
+	if slices.Contains(block.Highlight, index) {
+		return codeblock.LineVariantHighlighted
+	}
+	return codeblock.LineVariantDefault
+}
+
+// codeblockStreamingState holds the highlighted lines of the blocks that have
+// started.
+type codeblockStreamingState struct {
+	Lines [][]string
+	// Complete is the number of blocks that are fully written.
+	Complete int
+}
+
+templ CodeBlockStreaming() {
+	@ai.Demo(ai.DemoProps[codeblockStreamingState]{
+		ID:      "code-block-streaming",
+		Initial: codeblockStreamingComplete(ctx),
+		View:    codeblockStreamingView,
+		Update: func(codeblockStreamingState, string) []ai.Step[codeblockStreamingState] {
+			return codeblockStreamingReplay(ctx)
+		},
+	})
+}
+
+func codeblockStreamingComplete(ctx context.Context) codeblockStreamingState {
+	s := codeblockStreamingState{Complete: len(codeblockStreamingBlocks)}
+	for _, block := range codeblockStreamingBlocks {
+		s.Lines = append(s.Lines, modules.HighlightCode(ctx, codeblockStreamingSource(block, len(block.Code)), block.Language))
+	}
+	return s
+}
+
+// codeblockStreamingReplay writes three characters at a time, one block after
+// the other. Upstream waits 16 milliseconds from one render's effect to the
+// next, the render on top makes it a step every 20.
+func codeblockStreamingReplay(ctx context.Context) []ai.Step[codeblockStreamingState] {
+	total := 0
+	for _, block := range codeblockStreamingBlocks {
+		total += len(block.Code)
+	}
+	steps := []ai.Step[codeblockStreamingState]{{}}
+	for length := 3; length < total+3; length += 3 {
+		steps = append(steps, ai.Step[codeblockStreamingState]{Delay: 18 + len(steps)%2})
+	}
+	offset := 0
+	for _, block := range codeblockStreamingBlocks {
+		first, lengths := offset/3+1, []int{}
+		for length := first*3 - offset; length < len(block.Code)+3; length += 3 {
+			lengths = append(lengths, len(codeblockStreamingSource(block, length)))
+		}
+		source := codeblockStreamingSource(block, len(block.Code))
+		written := modules.HighlightStream(ctx, source, block.Language, lengths)
+		for i := first; i < len(steps); i++ {
+			state := &steps[i].State
+			state.Lines = append(state.Lines, written[min(i-first, len(written)-1)])
+			if i-first >= len(written)-1 {
+				state.Complete++
+			}
+		}
+		offset += len(block.Code)
+	}
+	return steps
+}
+
+templ codeblockStreamingView(s codeblockStreamingState) {
+	<div class="flex w-full max-w-md flex-col gap-4">
+		for i, lines := range s.Lines {
+			{{ block := codeblockStreamingBlocks[i] }}
+			@codeblock.CodeBlock() {
+				if block.Title != "" {
+					@codeblock.Header() {
+						@codeblock.Title() {
+							{ block.Title }
+						}
+						@codeblock.Actions() {
+							@codeblock.CopyButton(codeblock.CopyButtonProps{
+								Value:    codeblockStreamingSource(block, len(block.Code)),
+								Disabled: i >= s.Complete,
+							})
+						}
+					}
+				}
+				@codeblock.Content(codeblock.ContentProps{LineNumbers: block.LineNumbers}) {
+					for index, line := range lines {
+						@codeblock.Line(codeblock.LineProps{Variant: codeblockStreamingVariant(block, index)}) {
+							@templ.Raw(line)
+						}
+					}
+				}
+			}
+		}
+		@button.Button(button.Props{
+			Variant:    button.VariantOutline,
+			Size:       button.SizeSm,
+			Class:      "self-start",
+			Disabled:   s.Complete < len(codeblockStreamingBlocks),
+			Attributes: ai.On("replay"),
+		}) {
+			@icon.RotateCcw()
+			Replay
+		}
+	</div>
+}

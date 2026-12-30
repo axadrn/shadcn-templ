@@ -1,6 +1,7 @@
 // shiki-highlighter/server.js
 import express from "express";
-import { codeToHtml, getHighlighter } from "shiki";
+import { createHighlighter } from "shiki";
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 // --- Konfiguration ---
 const PORT = process.env.PORT || 3000; // Port für den Service
@@ -25,6 +26,36 @@ const LANGUAGES = [
   "python",
   "diff",
 ]; // Add more languages as needed
+// The code-block examples: themes and languages of shadcn's lib/highlighter.
+const CODE_BLOCK_THEMES = { light: "github-light", dark: "github-dark" };
+const CODE_BLOCK_LANGUAGES = [
+  "go",
+  "templ",
+  "shellscript",
+  "css",
+  "diff",
+  "html",
+  "javascript",
+  "json",
+  "jsx",
+  "markdown",
+  "python",
+  "sql",
+  "tsx",
+  "typescript",
+  "yaml",
+];
+const CODE_BLOCK_ALIASES = {
+  bash: "shellscript",
+  js: "javascript",
+  md: "markdown",
+  py: "python",
+  sh: "shellscript",
+  shell: "shellscript",
+  ts: "typescript",
+  yml: "yaml",
+  zsh: "shellscript",
+};
 // --- Ende Konfiguration ---
 
 const app = express();
@@ -32,6 +63,7 @@ const app = express();
 app.use(express.json({ limit: "10mb" })); // Increase limit for potentially large code blocks
 
 let highlighter;
+let codeBlockHighlighter;
 let isHighlighterReady = false;
 
 // Endpoint to check if the highlighter is ready
@@ -142,6 +174,51 @@ app.post("/highlight", async (req, res) => {
   }
 });
 
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// shadcn's highlightCode: one HTML string per line, each token a span with
+// its two colors. With cuts, the lengths of the code at each step of a
+// stream, tails holds the last line of every step as useHighlightedCode
+// renders it while it is still being written.
+app.post("/lines", (req, res) => {
+  if (!isHighlighterReady) return res.status(503).send("Highlighter service starting.");
+  const { code, lang, cuts = [] } = req.body;
+  if (typeof code !== "string") return res.status(400).send('Missing "code".');
+  const name = CODE_BLOCK_ALIASES[lang] ?? lang;
+  if (name !== "ansi" && !CODE_BLOCK_LANGUAGES.includes(name)) return res.status(400).send(`Unsupported language: ${lang}`);
+
+  const tokenize = (text, grammarState) =>
+    codeBlockHighlighter.codeToTokens(text, {
+      lang: name,
+      themes: CODE_BLOCK_THEMES,
+      defaultColor: false,
+      grammarState,
+    }).tokens;
+  const highlight = (text, state) => {
+    const lines = name === "ansi" ? text.split("\n").flatMap((line) => tokenize(line)) : tokenize(text, state);
+    return {
+      state: name === "ansi" ? undefined : codeBlockHighlighter.getLastGrammarState(lines),
+      lines: lines.map((line) =>
+        line
+          .map((token) => {
+            const style = Object.entries(token.htmlStyle).map(([k, v]) => `${k}:${v}`).join(";");
+            return `<span style="${escapeHtml(style)}" class="text-(--shiki-light) dark:text-(--shiki-dark)">${escapeHtml(token.content)}</span>`;
+          })
+          .join(""),
+      ),
+    };
+  };
+  const tails = cuts.map((cut) => {
+    const text = code.slice(0, cut);
+    const end = text.lastIndexOf("\n") + 1;
+    const state = end > 0 ? highlight(text.slice(0, end - 1)).state : undefined;
+    return highlight(text.slice(end), state).lines[0] ?? "";
+  });
+  res.json({ lines: highlight(code).lines, tails });
+});
+
 function getTimestamp() {
   const now = new Date();
   return now.toLocaleString("sv-SE", { hour12: false }).replace(/-/g, "/");
@@ -159,9 +236,14 @@ function logError(...args) {
 const startServer = async () => {
   try {
     logInfo("Initializing Shiki highlighter...");
-    highlighter = await getHighlighter({
+    highlighter = await createHighlighter({
       themes: Object.values(THEMES),
       langs: LANGUAGES,
+    });
+    codeBlockHighlighter = await createHighlighter({
+      themes: Object.values(CODE_BLOCK_THEMES),
+      langs: CODE_BLOCK_LANGUAGES,
+      engine: createJavaScriptRegexEngine({ forgiving: true }),
     });
     isHighlighterReady = true;
     logInfo("Shiki highlighter initialized.");

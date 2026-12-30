@@ -1,0 +1,50 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+)
+
+var codeBlockLanguagesSamples = []struct{ Language, Title, Code string }{
+	{
+		Language: "css",
+		Title:    "app/globals.css",
+		Code: `@import "tailwindcss";
+
+:root {
+  --radius: 0.625rem;
+}`,
+	},
+	{
+		Language: "python",
+		Title:    "main.py",
+		Code: `def greet(name: str) -> str:
+    return f"Hello, {name}!"`,
+	},
+	{
+		Language: "text",
+		Title:    "notes.txt",
+		Code:     "A language that is not in the list renders as plain text.",
+	},
+}
+
+templ CodeBlockLanguages() {
+	<div class="flex w-full max-w-md flex-col gap-4">
+		for _, sample := range codeBlockLanguagesSamples {
+			@codeblock.CodeBlock() {
+				@codeblock.Header() {
+					@codeblock.Title() {
+						{ sample.Title }
+					}
+				}
+				@codeblock.Content() {
+					for _, line := range modules.HighlightCode(ctx, sample.Code, sample.Language) {
+						@codeblock.Line() {
+							@templ.Raw(line)
+						}
+					}
+				}
+			}
+		}
+	</div>
+}

@@ -83,11 +83,17 @@
     }
 
     const wrapper = wrapperFor(sidebarId);
+    if (wrapper) setOpen(wrapper.getAttribute("data-state") === "collapsed", sidebarId);
+  }
+
+  // SidebarProvider.setOpen: the desktop state only, on mobile too.
+  function setOpen(open, sidebarId) {
+    const wrapper = wrapperFor(sidebarId);
     if (!wrapper) return;
     const mode = wrapper.getAttribute("data-templ-collapsible");
     if (mode === "none") return;
 
-    const collapsed = wrapper.getAttribute("data-state") !== "collapsed";
+    const collapsed = !open;
     wrapper.setAttribute("data-state", collapsed ? "collapsed" : "expanded");
     // Like shadcn, data-collapsible carries the mode only while collapsed,
     // so icon/offcanvas selectors need no extra state check.
@@ -140,9 +146,7 @@
     setOpen(open, sidebarId) {
       const wrapper = anyWrapper(sidebarId);
       if (!wrapper) return;
-      if (this.open(sidebarId) !== open) {
-        toggleSidebar(wrapper.getAttribute("data-templ-sidebar-id"));
-      }
+      if (this.open(sidebarId) !== open) setOpen(open, wrapper.getAttribute("data-templ-sidebar-id"));
     },
     openMobile(sidebarId) {
       return openMobileOf(sidebarId);

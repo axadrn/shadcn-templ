@@ -22,6 +22,18 @@ func TestControlledOpenOverridesDefaultOpen(t *testing.T) {
 	}
 }
 
+func TestKeepMountedMarksThePanel(t *testing.T) {
+	for _, keep := range []bool{false, true} {
+		var output bytes.Buffer
+		if err := Content(ContentProps{KeepMounted: keep}).Render(context.Background(), &output); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(output.String(), "data-templ-keep-mounted"); got != keep {
+			t.Fatalf("KeepMounted %v: marker rendered %v", keep, got)
+		}
+	}
+}
+
 func TestClientRequestsCancelableOpenChanges(t *testing.T) {
 	source, err := os.ReadFile("collapsible.js")
 	if err != nil {

@@ -3,6 +3,7 @@ package shared
 import (
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/axadrn/shadcn-templ/v2/internal/registry"
 )
@@ -10,10 +11,46 @@ import (
 // DocSlugs are the markdown-authored docs pages served under /docs/<slug>
 // (and their raw markdown under /docs/<slug>.md). cmd/docs registers the
 // routes from this list and cmd/sitemap generates the sitemap from it.
-var DocSlugs = []string{
+var DocSlugs = append([]string{
 	"introduction", "installation", "components-json", "package-imports", "theming", "typeset", "dark-mode", "cli", "monorepo", "import-workflow",
 	"utils/scroll-fade", "utils/shimmer",
 	"registry", "registry/getting-started", "registry/registry-json", "registry/registry-item-json",
+}, aiElementSlugs()...)
+
+// aiElements is the page list of the AI Elements section in the order of
+// shadcn's ai-elements/base/meta.json. The index page is named Introduction
+// here only, the pager uses its title.
+var aiElements = []SideLink{
+	{Text: "Introduction", Href: "/docs/ai-elements"},
+	{Text: "Chain of Thought", Href: "/docs/ai-elements/chain-of-thought"},
+	{Text: "Chat", Href: "/docs/ai-elements/chat"},
+	{Text: "Checkpoint", Href: "/docs/ai-elements/checkpoint"},
+	{Text: "Confirmation", Href: "/docs/ai-elements/confirmation"},
+	{Text: "Context", Href: "/docs/ai-elements/context"},
+	{Text: "File Tree", Href: "/docs/ai-elements/file-tree"},
+	{Text: "Inline Citation", Href: "/docs/ai-elements/inline-citation"},
+	{Text: "Message", Href: "/docs/ai-elements/message"},
+	{Text: "Model Selector", Href: "/docs/ai-elements/model-selector"},
+	{Text: "Plan", Href: "/docs/ai-elements/plan"},
+	{Text: "Prompt Input", Href: "/docs/ai-elements/prompt-input"},
+	{Text: "Queue", Href: "/docs/ai-elements/queue"},
+	{Text: "Reasoning", Href: "/docs/ai-elements/reasoning"},
+	{Text: "Sources", Href: "/docs/ai-elements/sources"},
+	{Text: "Stack Trace", Href: "/docs/ai-elements/stack-trace"},
+	{Text: "Subagent", Href: "/docs/ai-elements/subagent"},
+	{Text: "Suggestion", Href: "/docs/ai-elements/suggestion"},
+	{Text: "Task", Href: "/docs/ai-elements/task"},
+	{Text: "Terminal", Href: "/docs/ai-elements/terminal"},
+	{Text: "Test Results", Href: "/docs/ai-elements/test-results"},
+	{Text: "Tool", Href: "/docs/ai-elements/tool"},
+}
+
+func aiElementSlugs() []string {
+	slugs := make([]string, len(aiElements))
+	for i, link := range aiElements {
+		slugs[i] = strings.TrimPrefix(link.Href, "/docs/")
+	}
+	return slugs
 }
 
 type SideLink struct {
@@ -43,6 +80,7 @@ var NavItems = []SideLink{
 var TopLevelSections = []SideLink{
 	{Text: "Introduction", Href: "/docs/introduction"},
 	{Text: "Components", Href: "/docs/components"},
+	{Text: "AI Elements", Href: "/docs/ai-elements"},
 	{Text: "Installation", Href: "/docs/installation"},
 	{Text: "Theming", Href: "/docs/theming"},
 	{Text: "CLI", Href: "/docs/cli"},
@@ -68,21 +106,10 @@ var ExcludedSidebarPages = map[string]bool{
 
 // PagesNew is the PAGES_NEW pendant of shadcn's lib/docs.ts: docs URLs that
 // render the blue "New" dot in the sidebar, the mobile nav and the components
-// list. Ours marks the components shadcn's base registry has that
-// shadcn-templ adds now; a link shows the dot once its page exists. Curated
-// by hand like the reference.
+// list. The same pages as the reference's, curated by hand like it.
 var PagesNew = []string{
-	"/docs/components/attachment",
-	"/docs/components/bubble",
-	"/docs/components/direction",
-	"/docs/components/marker",
-	"/docs/components/menubar",
-	"/docs/components/message",
-	"/docs/components/message-scroller",
-	"/docs/components/native-select",
-	"/docs/components/navigation-menu",
-	"/docs/components/questionnaire",
-	"/docs/components/scroll-area",
+	"/docs/components/trace",
+	"/docs/components/code-block",
 }
 
 // HasNewComponents reports whether a component page in the sidebar is in
@@ -132,11 +159,15 @@ func loadComponentsFromRegistry() []SideLink {
 
 var Sections = []Section{
 	// Group order is the reference's root meta.json tree order: components
-	// first, then the (root) Get Started folder, then utils and registry
+	// first, then AI Elements, the (root) Get Started folder, utils and registry
 	// (react, helpers and forms have no shadcn-templ pages yet).
 	{
 		Title: "Components",
 		Links: loadComponentsFromRegistry(),
+	},
+	{
+		Title: "AI Elements",
+		Links: aiElements,
 	},
 	// "Get Started" is their root folder title (content/docs/(root)/meta.json);
 	// like the reference, the group repeats pages the Sections list also has

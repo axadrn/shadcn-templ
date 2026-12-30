@@ -1,0 +1,72 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+templ TraceOpen() {
+	<div class="flex w-full max-w-sm flex-col items-start gap-4">
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.Terminal()
+					}
+					@trace.Title() {
+						Ran node --version
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						{ "$ node --version\nv24.18.0" }
+					}
+				}
+			}
+		}
+		@trace.Collapsible(trace.CollapsibleProps{Open: utils.Ptr(false)}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.Terminal()
+					}
+					@trace.Title() {
+						Ran pnpm --version
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						{ "$ pnpm --version\n10.33.4" }
+					}
+				}
+			}
+		}
+		@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm}) {
+			Show the pnpm output
+		}
+	</div>
+	@traceOpenState()
+}
+
+// traceOpenState is the example's open state: the second collapsible and the
+// button both set it, the panel and the button's label render it.
+templ traceOpenState() {
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			const [, root, button] = document.currentScript.previousElementSibling.children;
+			const setOpen = (open) => {
+				window.templ.collapsible.setOpen(root, open);
+				button.textContent = `${open ? "Hide" : "Show"} the pnpm output`;
+			};
+			root.addEventListener("collapsible-open-change", (e) => setOpen(e.detail.open));
+			button.addEventListener("click", () => setOpen(!root.hasAttribute("data-open")));
+		})();
+	</script>
+}

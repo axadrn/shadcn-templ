@@ -1,0 +1,95 @@
+package stacktrace
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+const stackTraceFramesStack = `runtime error: invalid memory address or nil pointer dereference
+    at billing.Format (billing/invoice.go:42)
+    at ui.InvoiceRow (ui/invoice_row.templ:18)
+    at templ.ComponentFunc.Render (go/pkg/mod/github.com/a-h/templ@v0.3.1100/runtime.go:36)
+    at templ.(*ComponentHandler).ServeHTTPBufferedComplete (go/pkg/mod/github.com/a-h/templ@v0.3.1100/handler.go:57)
+    at http.(*ServeMux).ServeHTTP (go/src/net/http/server.go:2828)
+    at http.serverHandler.ServeHTTP (go/src/net/http/server.go:3311)`
+
+type stackTraceFramesFrame struct {
+	line, name, file, lineNumber string
+}
+
+var stackTraceFramesFrameRe = regexp.MustCompile(`^at (.+) \((.+):(\d+)\)$`)
+
+// stackTraceFramesParse splits a stack into its error, the app's frames and the
+// framework's.
+func stackTraceFramesParse(stack string) (message string, app, internal []stackTraceFramesFrame) {
+	message, rest, _ := strings.Cut(stack, "\n")
+	for line := range strings.SplitSeq(rest, "\n") {
+		frame := stackTraceFramesFrame{line: strings.TrimSpace(line)}
+		if m := stackTraceFramesFrameRe.FindStringSubmatch(frame.line); m != nil {
+			frame.name, frame.file, frame.lineNumber = m[1], m[2], m[3]
+		}
+		if strings.Contains(line, "(go/") {
+			internal = append(internal, frame)
+		} else {
+			app = append(app, frame)
+		}
+	}
+	return message, app, internal
+}
+
+templ StackTraceFrames() {
+	{{ message, app, internal := stackTraceFramesParse(stackTraceFramesStack) }}
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+					@trace.Icon() {
+						@icon.CircleX()
+					}
+					@trace.Title() {
+						Failed: { message }
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true, Class: "flex flex-col gap-2"}) {
+				<p class="font-mono text-xs text-destructive">{ message }</p>
+				@trace.Trace() {
+					for _, frame := range app {
+						<a href={ templ.SafeURL("#" + frame.file + ":" + frame.lineNumber) }>
+							@trace.Line() {
+								@trace.Icon() {
+									@icon.FileCode()
+								}
+								@trace.Title() {
+									{ frame.name } in { frame.file }:{ frame.lineNumber }
+								}
+							}
+						</a>
+					}
+					@trace.Collapsible() {
+						@trace.CollapsibleTrigger() {
+							@trace.Line() {
+								@trace.Icon() {
+									@icon.Layers()
+								}
+								@trace.Title() {
+									{ len(internal) } framework frames
+								}
+							}
+						}
+						@trace.CollapsibleContent() {
+							<ol class="flex flex-col gap-1 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">
+								for _, frame := range internal {
+									<li class="whitespace-nowrap">{ frame.line }</li>
+								}
+							</ol>
+						}
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,1239 @@
+package codeblock
+
+import (
+	"context"
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/card"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/dialog"
+	"github.com/axadrn/shadcn-templ/v2/components/example"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/tabs"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+const codeBlockExampleBuild = `$ task build
+> templ generate && go build
+
+   ▲ templ v0.3.1100
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 4.2s
+ ✓ Generating templ files (12/12)
+
+Route (app)                Size  Total with JS
+┌ ○ /                    1.9 kB         112 kB
+├ ○ /not-found            993 B         103 kB
+└ ƒ /api/chat             141 B         102 kB`
+
+const codeBlockExampleInstall = `$ go get github.com/a-h/templ
+go: downloading github.com/a-h/templ v0.3.1100
+go: downloading github.com/a-h/parse v0.0.0-20250122154542-74294addb73e
+go: downloading golang.org/x/net v0.59.0
+go: added github.com/a-h/parse v0.0.0-20250122154542-74294addb73e
+go: added github.com/a-h/templ v0.3.1100
+go: added golang.org/x/net v0.59.0`
+
+const codeBlockExampleError = `panic: runtime error: index out of range [3] with length 3
+    chat.MessageList (components/message_list.templ:18)
+    templ.ComponentFunc.Render (github.com/a-h/templ/runtime.go)
+    templ.(*ComponentHandler).ServeHTTP (github.com/a-h/templ/handler.go)`
+
+const codeBlockExampleSource = `import "github.com/a-h/templ"
+
+func Chat(r *http.Request) templ.Component {
+	messages := readMessages(r)
+
+	stream := llm.Stream(r.Context(), llm.Request{
+		Model:    "claude-sonnet-4.5",
+		Messages: messages,
+	})
+
+	return answer(stream)
+}`
+
+// The string is cut because templ reads a line that starts with templ as a
+// component, also inside a string.
+const codeBlockExampleChat = `package components
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/input"
+)
+
+type ChatProps struct {
+	Messages []Message
+	Ready    bool
+}
+
+` + `templ Chat(props ChatProps) {
+	<div class="flex flex-col gap-4">
+		for _, message := range props.Messages {
+			<div id={ message.ID }>
+				for _, part := range message.Parts {
+					if part.Type == "text" {
+						<p>{ part.Text }</p>
+					}
+				}
+			</div>
+		}
+		<form
+			hx-post="/api/chat"
+			hx-swap="beforebegin"
+		>
+			@input.Input(input.Props{Type: "text", Name: "message", Placeholder: "Ask anything", Class: "w-full"})
+			@button.Button(button.Props{Disabled: !props.Ready}) {
+				Send
+			}
+		</form>
+	</div>
+}`
+
+// codeBlockExampleDiff has +, - or a space before each row.
+const codeBlockExampleDiff = ` templ Greeting(name string) {
+-	<p>Hello, { name }</p>
++	<p class="text-sm">Hello, { name }!</p>
+ }`
+
+var codeBlockExampleLog = func() string {
+	rows := make([]string, 40)
+	for i := range rows {
+		rows[i] = fmt.Sprintf("[%02d] GET /api/chat 200 in %dms", i+1, 12+(i*7)%40)
+	}
+	return strings.Join(rows, "\n")
+}()
+
+// CodeBlockExample is code-block-example.tsx. IconPlaceholder renders its
+// lucide icon; lucide-react's WrapTextIcon is text-wrap.
+templ CodeBlockExample() {
+	@example.Wrapper(example.WrapperProps{Class: "md:grid-cols-1"}) {
+		@codeBlockExamplePlain()
+		@codeBlockExampleWrap()
+		@codeBlockExampleLineNumbers()
+		@codeBlockExampleWithHeader()
+		@codeBlockExampleWithActions()
+		@codeBlockExampleDestructive()
+		@codeBlockExampleWithDiff()
+		@codeBlockExampleHighlightedLines()
+		@codeBlockExampleHeight()
+		@codeBlockExampleShowMore()
+		@codeBlockExampleShowMoreScroll()
+		@codeBlockExampleHighlighting()
+		@codeBlockExampleEmpty()
+		@codeBlockExampleSmall()
+		@codeBlockExampleSmallDestructive()
+		@codeBlockExampleTrace()
+		@codeBlockExampleTypeset()
+		@codeBlockExampleWrapLineNumbers()
+		@codeBlockExampleStartLine()
+		@codeBlockExampleDiffWrap()
+		@codeBlockExampleHeaderEdges()
+		@codeBlockExampleSmallest()
+		@codeBlockExampleSmallCombinations()
+		@codeBlockExampleStreamed()
+		@codeBlockExampleMarkdown()
+		@codeBlockExampleLanguages()
+		@codeBlockExampleInCard()
+		@codeBlockExampleInMessage()
+		@codeBlockExampleTabs()
+		@codeBlockExampleRtl()
+	}
+}
+
+// codeBlockExampleIconTitle is a title with an icon. It is inline text, so
+// nothing may stand between the two.
+templ codeBlockExampleIconTitle(titleIcon templ.Component, title string) {
+	@codeblock.Title() {
+		@titleIcon
+		@templ.Raw(templ.EscapeString(title))
+	}
+}
+
+templ codeBlockExampleLines(lines []string) {
+	for _, line := range lines {
+		@codeblock.Line() {
+			@templ.Raw(line)
+		}
+	}
+}
+
+// codeBlockExampleHighlighted is the Highlighted component.
+templ codeBlockExampleHighlighted(code, language string, props codeblock.ContentProps) {
+	@codeblock.Content(props) {
+		@codeBlockExampleLines(modules.HighlightCode(ctx, code, language))
+	}
+}
+
+// codeBlockExampleDiffText is the code of a diff without the markers.
+func codeBlockExampleDiffText(diff string) string {
+	rows := strings.Split(diff, "\n")
+	for i, row := range rows {
+		if row != "" {
+			rows[i] = row[1:]
+		}
+	}
+	return strings.Join(rows, "\n")
+}
+
+func codeBlockExampleDiffVariant(diff string, index int) codeblock.LineVariant {
+	row := strings.Split(diff, "\n")[index]
+	switch {
+	case strings.HasPrefix(row, "+"):
+		return codeblock.LineVariantAdded
+	case strings.HasPrefix(row, "-"):
+		return codeblock.LineVariantRemoved
+	default:
+		return codeblock.LineVariantDefault
+	}
+}
+
+templ codeBlockExampleDiffLines(diff, language string) {
+	for i, line := range modules.HighlightCode(ctx, codeBlockExampleDiffText(diff), language) {
+		@codeblock.Line(codeblock.LineProps{Variant: codeBlockExampleDiffVariant(diff, i)}) {
+			@templ.Raw(line)
+		}
+	}
+}
+
+templ codeBlockExamplePlain() {
+	@example.Example(example.Props{Title: "Plain"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Content() {
+				{ codeBlockExampleBuild }
+			}
+		}
+	}
+}
+
+templ codeBlockExampleWrap() {
+	@example.Example(example.Props{Title: "Wrap"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+				{ codeBlockExampleError }
+			}
+		}
+	}
+}
+
+templ codeBlockExampleLineNumbers() {
+	@example.Example(example.Props{Title: "Line Numbers"}) {
+		@codeblock.CodeBlock() {
+			@codeBlockExampleHighlighted(codeBlockExampleSource, "go", codeblock.ContentProps{LineNumbers: true})
+		}
+	}
+}
+
+templ codeBlockExampleWithHeader() {
+	@example.Example(example.Props{Title: "Header"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeBlockExampleIconTitle(icon.Terminal(), "Terminal")
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleInstall})
+				}
+			}
+			@codeblock.Content() {
+				{ codeBlockExampleInstall }
+			}
+		}
+	}
+}
+
+templ codeBlockExampleDestructive() {
+	@example.Example(example.Props{Title: "Destructive"}) {
+		@codeblock.CodeBlock(codeblock.Props{Variant: codeblock.VariantDestructive}) {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					Error
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleError})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+				{ codeBlockExampleError }
+			}
+		}
+	}
+}
+
+templ codeBlockExampleWithDiff() {
+	@example.Example(example.Props{Title: "Diff"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					components/greeting.templ
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+				@codeBlockExampleDiffLines(codeBlockExampleDiff, "templ")
+			}
+		}
+	}
+}
+
+templ codeBlockExampleHighlightedLines() {
+	@example.Example(example.Props{Title: "Highlighted Lines"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+				for i, line := range modules.HighlightCode(ctx, codeBlockExampleSource, "go") {
+					@codeblock.Line(codeblock.LineProps{Variant: utils.IfElse(i >= 5 && i <= 8, codeblock.LineVariantHighlighted, codeblock.LineVariantDefault)}) {
+						@templ.Raw(line)
+					}
+				}
+			}
+		}
+	}
+}
+
+templ codeBlockExampleHeight() {
+	@example.Example(example.Props{Title: "Height"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					Logs
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleLog})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{Class: "max-h-48 scroll-fade-y"}) {
+				{ codeBlockExampleLog }
+			}
+		}
+	}
+}
+
+templ codeBlockExampleHighlighting() {
+	@example.Example(example.Props{Title: "Syntax Highlighting"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeBlockExampleIconTitle(icon.FileCode(), "handlers/chat.go")
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleSource})
+				}
+			}
+			@codeBlockExampleHighlighted(codeBlockExampleSource, "go", codeblock.ContentProps{LineNumbers: true})
+		}
+	}
+}
+
+templ codeBlockExampleEmpty() {
+	@example.Example(example.Props{Title: "Empty"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Content()
+		}
+	}
+}
+
+templ codeBlockExampleSmall() {
+	@example.Example(example.Props{Title: "Small"}) {
+		@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+			@codeblock.Header() {
+				@codeBlockExampleIconTitle(icon.Terminal(), "go get github.com/a-h/templ")
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleInstall})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+				{ codeBlockExampleInstall }
+			}
+		}
+	}
+}
+
+templ codeBlockExampleSmallDestructive() {
+	@example.Example(example.Props{Title: "Small Destructive"}) {
+		@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm, Variant: codeblock.VariantDestructive}) {
+			@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+				{ codeBlockExampleError }
+			}
+		}
+	}
+}
+
+templ codeBlockExampleTrace() {
+	@example.Example(example.Props{Title: "Trace"}) {
+		@trace.Trace() {
+			@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+				@trace.CollapsibleTrigger() {
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.Terminal()
+						}
+						@trace.Title() {
+							{ "Ran go get github.com/a-h/templ" }
+						}
+					}
+				}
+				@trace.CollapsibleContent() {
+					@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+						@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+							{ codeBlockExampleInstall }
+						}
+					}
+				}
+			}
+			@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+				@trace.CollapsibleTrigger() {
+					@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+						@trace.Icon() {
+							@icon.Terminal()
+						}
+						@trace.Title() {
+							Failed to run task dev
+						}
+					}
+				}
+				@trace.CollapsibleContent() {
+					@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm, Variant: codeblock.VariantDestructive}) {
+						@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+							{ codeBlockExampleError }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+templ codeBlockExampleTypeset() {
+	@example.Example(example.Props{Title: "Typeset"}) {
+		<div class="typeset max-w-2xl">
+			<h3>Stream a response</h3>
+			<p>
+				Create a handler that calls <code>llm.Stream</code> and returns the
+				stream to the client. The <code>answer</code> component renders it on
+				the way.
+			</p>
+			@codeblock.CodeBlock() {
+				@codeblock.Header() {
+					@codeBlockExampleIconTitle(icon.FileCode(), "handlers/chat.go")
+					@codeblock.Actions() {
+						@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleSource})
+					}
+				}
+				@codeBlockExampleHighlighted(codeBlockExampleSource, "go", codeblock.ContentProps{LineNumbers: true})
+			}
+			<p>Then install the package the handler uses.</p>
+			@codeblock.CodeBlock() {
+				@codeBlockExampleHighlighted("go get github.com/a-h/templ", "bash", codeblock.ContentProps{})
+			}
+			<p>
+				The model streams text parts as they arrive, so the answer renders
+				while it is written.
+			</p>
+		</div>
+	}
+}
+
+templ codeBlockExampleWithActions() {
+	@example.Example(example.Props{Title: "Actions"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					handlers/chat.go
+				}
+				@codeblock.Actions() {
+					@button.Button(button.Props{
+						Variant:    button.VariantGhost,
+						Size:       button.SizeIconXs,
+						Class:      "aria-pressed:text-foreground",
+						Attributes: templ.Attributes{"aria-label": "Wrap lines", "aria-pressed": "false"},
+					}) {
+						@icon.TextWrap()
+					}
+					@button.Button(button.Props{
+						Variant:    button.VariantGhost,
+						Size:       button.SizeIconXs,
+						Attributes: templ.Attributes{"aria-label": "Download"},
+					}) {
+						@icon.Download()
+					}
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleSource})
+				}
+			}
+			@codeBlockExampleHighlighted(codeBlockExampleSource, "go", codeblock.ContentProps{LineNumbers: true})
+		}
+		<script nonce={ templ.GetNonce(ctx) }>
+			(() => {
+				const root = document.currentScript.previousElementSibling;
+				const wrap = root.querySelector("[aria-pressed]");
+				const content = root.querySelector('[data-slot="code-block-content"]');
+				wrap.addEventListener("click", () => {
+					const pressed = wrap.getAttribute("aria-pressed") !== "true";
+					wrap.setAttribute("aria-pressed", pressed);
+					if (pressed) content.setAttribute("data-wrap", "true");
+					else content.removeAttribute("data-wrap");
+				});
+				root.querySelector('[aria-label="Download"]').addEventListener("click", () => {
+					const code = root.querySelector('[data-slot="code-block-copy-button"]').getAttribute("data-templ-value");
+					const url = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
+					const link = document.createElement("a");
+					link.href = url;
+					link.download = "chat.go";
+					link.click();
+					URL.revokeObjectURL(url);
+				});
+			})();
+		</script>
+	}
+}
+
+templ codeBlockExampleShowMore() {
+	{{ id := utils.RandomID() }}
+	@example.Example(example.Props{Title: "Show More"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					components/chat.templ
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleChat})
+				}
+			}
+			@codeBlockExampleHighlighted(codeBlockExampleChat, "templ", codeblock.ContentProps{
+				ID:          id,
+				LineNumbers: true,
+				Class:       "max-h-64 scroll-fade-y overflow-y-hidden",
+			})
+			@codeblock.Footer(codeblock.FooterProps{Class: "justify-center"}) {
+				@button.Button(button.Props{
+					Variant:    button.VariantGhost,
+					Size:       button.SizeXs,
+					Attributes: templ.Attributes{"aria-expanded": "false", "aria-controls": id},
+				}) {
+					@icon.ChevronDown(icon.Props{Class: "transition-transform in-aria-expanded:rotate-180 aria-expanded:rotate-180"})
+					Show more
+				}
+			}
+		}
+		<script nonce={ templ.GetNonce(ctx) }>
+			(() => {
+				const button = document.currentScript.previousElementSibling.querySelector("[aria-expanded]");
+				const content = document.getElementById(button.getAttribute("aria-controls"));
+				button.addEventListener("click", () => {
+					const expanded = button.getAttribute("aria-expanded") !== "true";
+					button.setAttribute("aria-expanded", expanded);
+					button.lastChild.textContent = expanded ? "Show less" : "Show more";
+					for (const name of ["max-h-64", "scroll-fade-y", "overflow-y-hidden"]) content.classList.toggle(name, !expanded);
+				});
+			})();
+		</script>
+	}
+}
+
+templ codeBlockExampleShowMoreScroll() {
+	{{ id := utils.RandomID() }}
+	@example.Example(example.Props{Title: "Show More with Max Height"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					components/chat.templ
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleChat})
+				}
+			}
+			@codeBlockExampleHighlighted(codeBlockExampleChat, "templ", codeblock.ContentProps{
+				ID:          id,
+				LineNumbers: true,
+				Class:       "max-h-64 scroll-fade-y overflow-y-hidden",
+			})
+			@codeblock.Footer(codeblock.FooterProps{Class: "justify-center"}) {
+				@button.Button(button.Props{
+					Variant:    button.VariantGhost,
+					Size:       button.SizeXs,
+					Attributes: templ.Attributes{"aria-expanded": "false", "aria-controls": id},
+				}) {
+					@icon.ChevronDown(icon.Props{Class: "transition-transform in-aria-expanded:rotate-180 aria-expanded:rotate-180"})
+					Show more
+				}
+			}
+		}
+		<script nonce={ templ.GetNonce(ctx) }>
+			(() => {
+				const button = document.currentScript.previousElementSibling.querySelector("[aria-expanded]");
+				const content = document.getElementById(button.getAttribute("aria-controls"));
+				button.addEventListener("click", () => {
+					const expanded = button.getAttribute("aria-expanded") !== "true";
+					button.setAttribute("aria-expanded", expanded);
+					button.lastChild.textContent = expanded ? "Show less" : "Show more";
+					content.classList.toggle("max-h-96", expanded);
+					for (const name of ["max-h-64", "overflow-y-hidden"]) content.classList.toggle(name, !expanded);
+				});
+			})();
+		</script>
+	}
+}
+
+const codeBlockExampleMiddle = `	if !ok {
+		return redirect(w, r, "/login")
+	}
+
+	projects := db.Projects(ctx, db.Query{
+		OwnerID: session.User.ID,
+		OrderBy: "updated_at desc",
+	})
+
+	return dashboard(projects).Render(ctx, w)
+}`
+
+const codeBlockExampleLongDiff = ` func Projects(w http.ResponseWriter, r *http.Request) {
+-	target, _ := url.Parse("http://localhost:8090/api/projects?include=owner,members&sort=updated_at&page=1")
++	target, _ := url.Parse(cmp.Or(os.Getenv("APP_URL"), r.Header.Get("Origin"), "http://localhost:8090") + r.URL.RequestURI())
++	include := strings.Split(target.Query().Get("include"), ",")
+ 	templ.Handler(projectList(db.Projects(include))).ServeHTTP(w, r)
+ }`
+
+type codeBlockExampleFile struct{ Title, Language, Code string }
+
+var codeBlockExampleSamples = []codeBlockExampleFile{
+	{"package.json", "json", `{
+  "name": "acme-chat",
+  "scripts": { "dev": "tailwindcss --watch" },
+  "dependencies": { "htmx.org": "^2.0.4", "tailwindcss": "^4.1.12" }
+}`},
+	{"assets/css/globals.css", "css", `@import "tailwindcss";
+
+:root {
+  --radius: 0.625rem;
+}`},
+	{"main.py", "python", `def greet(name: str) -> str:
+    return f"Hello, {name}!"`},
+	{"notes.txt", "text", "An unknown language renders as plain lines."},
+}
+
+const codeBlockExampleAnsi = "$ pnpm test\n" +
+	"\x1b[32m✓\x1b[39m src/format.test.ts \x1b[2m(4 tests)\x1b[22m\n" +
+	"\x1b[31m✗\x1b[39m src/stream.test.ts \x1b[2m(3 tests | 1 failed)\x1b[22m\n" +
+	"\n" +
+	"Tests  \x1b[31m1 failed\x1b[39m | \x1b[32m6 passed\x1b[39m (7)"
+
+const codeBlockExampleAnswer = "Wrap the handler in a `Debounce` function:\n\n" +
+	"```go\n" + `func Debounce[T any](delay time.Duration, run func(T)) func(T) {
+	var timer *time.Timer
+
+	return func(value T) {
+		if timer != nil {
+			timer.Stop()
+		}
+		timer = time.AfterFunc(delay, func() { run(value) })
+	}
+}` + "\n```\n\n" +
+	"Then install it:\n\n" +
+	"```bash\nshadcn-templ add debounce\n```"
+
+var codeBlockExampleFiles = []codeBlockExampleFile{
+	{"handlers/chat.go", "go", codeBlockExampleSource},
+	{"components/chat.templ", "templ", codeBlockExampleChat},
+	{".env", "bash", "ANTHROPIC_API_KEY=your-api-key"},
+}
+
+templ codeBlockExampleWrapLineNumbers() {
+	@example.Example(example.Props{Title: "Wrap and Line Numbers"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					components/chat.templ
+				}
+			}
+			@codeBlockExampleHighlighted(codeBlockExampleChat, "templ", codeblock.ContentProps{Wrap: true, LineNumbers: true})
+		}
+	}
+}
+
+templ codeBlockExampleStartLine() {
+	@example.Example(example.Props{Title: "Start Line"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					handlers/dashboard.go
+				}
+			}
+			@codeBlockExampleHighlighted(codeBlockExampleMiddle, "go", codeblock.ContentProps{LineNumbers: true, StartLine: 995})
+		}
+	}
+}
+
+templ codeBlockExampleDiffWrap() {
+	@example.Example(example.Props{Title: "Diff, Wrap and Highlighting"}) {
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					handlers/projects.go
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{Wrap: true, LineNumbers: true, StartLine: 12}) {
+				@codeBlockExampleDiffLines(codeBlockExampleLongDiff, "go")
+			}
+		}
+	}
+}
+
+templ codeBlockExampleHeaderEdges() {
+	@example.Example(example.Props{Title: "Header Edges"}) {
+		<div class="flex flex-col gap-4">
+			@codeblock.CodeBlock() {
+				@codeblock.Header() {
+					@codeblock.Title() {
+						Title only
+					}
+				}
+				@codeblock.Content() {
+					{ `fmt.Println("title, no actions")` }
+				}
+			}
+			@codeblock.CodeBlock() {
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleInstall})
+				}
+				@codeblock.Content() {
+					{ codeBlockExampleInstall }
+				}
+			}
+			@codeblock.CodeBlock() {
+				@codeblock.Header() {
+					@codeBlockExampleIconTitle(icon.FileCode(), "internal/web/dashboard/settings/organizations/organization/members/invitations/list/page.templ")
+					@codeblock.Actions() {
+						@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleSource})
+					}
+				}
+				@codeblock.Content() {
+					{ "templ Page() {}" }
+				}
+			}
+		</div>
+	}
+}
+
+templ codeBlockExampleSmallest() {
+	@example.Example(example.Props{Title: "Single Line and Empty"}) {
+		<div class="flex flex-col gap-4">
+			@codeblock.CodeBlock() {
+				@codeblock.Header() {
+					@codeblock.Title() {
+						Install
+					}
+					@codeblock.Actions() {
+						@codeblock.CopyButton(codeblock.CopyButtonProps{Value: "shadcn-templ add code-block"})
+					}
+				}
+				@codeBlockExampleHighlighted("shadcn-templ add code-block", "bash", codeblock.ContentProps{})
+			}
+			@codeblock.CodeBlock() {
+				@codeblock.Header() {
+					@codeblock.Title() {
+						output.log
+					}
+				}
+				@codeblock.Content()
+			}
+			@codeblock.CodeBlock() {
+				@codeBlockExampleHighlighted("task dev", "bash", codeblock.ContentProps{})
+			}
+		</div>
+	}
+}
+
+templ codeBlockExampleSmallCombinations() {
+	@example.Example(example.Props{Title: "Small Combinations"}) {
+		<div class="flex flex-col gap-4">
+			@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+				@codeblock.Header() {
+					@codeblock.Title() {
+						components/greeting.templ
+					}
+					@codeblock.Actions() {
+						@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleSource})
+					}
+				}
+				@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+					@codeBlockExampleDiffLines(codeBlockExampleDiff, "templ")
+				}
+			}
+			@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+				@codeBlockExampleHighlighted(codeBlockExampleSource, "go", codeblock.ContentProps{LineNumbers: true, StartLine: 995})
+			}
+		</div>
+	}
+}
+
+type codeBlockExampleStreamedBlock struct {
+	Title       string
+	Language    string
+	Code        string
+	LineNumbers bool
+	Highlight   []int
+	Diff        bool
+}
+
+var codeBlockExampleStreamedBlocks = []codeBlockExampleStreamedBlock{
+	{
+		Title:       "handlers/chat.go",
+		Language:    "go",
+		LineNumbers: true,
+		Highlight:   []int{5, 6, 7, 8},
+		Code:        codeBlockExampleSource,
+	},
+	{Language: "bash", Code: "shadcn-templ add code-block"},
+	{
+		Title:       "components/search.templ",
+		Language:    "templ",
+		LineNumbers: true,
+		Diff:        true,
+		// The blank row keeps its marker.
+		Code: ` templ Search(query string) {
+ 	@input.Input(input.Props{Type: "search", Value: query})
+-	{{ results := search(query) }}
++	{{ terms := strings.Fields(query) }}
++	{{ results := search(terms) }}
+` + " " + `
+ 	@searchResults(results)
+ }`,
+	},
+}
+
+// text is the first n characters of the block, without a diff's markers.
+func (b codeBlockExampleStreamedBlock) text(n int) string {
+	code := b.Code[:min(n, len(b.Code))]
+	if b.Diff {
+		return codeBlockExampleDiffText(code)
+	}
+	return code
+}
+
+func (b codeBlockExampleStreamedBlock) variant(line int) codeblock.LineVariant {
+	if b.Diff {
+		return codeBlockExampleDiffVariant(b.Code, line)
+	}
+	if slices.Contains(b.Highlight, line) {
+		return codeblock.LineVariantHighlighted
+	}
+	return codeblock.LineVariantDefault
+}
+
+// codeBlockExampleStreamPositions is useStream: three characters every 16
+// milliseconds, starting at none.
+func codeBlockExampleStreamPositions(length int) []int {
+	positions := []int{0}
+	for position := 0; position < length; {
+		position += 3
+		positions = append(positions, position)
+	}
+	return positions
+}
+
+func codeBlockExampleStreamDelay(step int) int {
+	if step == 0 {
+		return 0
+	}
+	return 16
+}
+
+// codeBlockExampleStreamedState holds the lines of the blocks that have
+// started and how many of them are complete.
+type codeBlockExampleStreamedState struct {
+	Lines    [][]string
+	Complete int
+}
+
+func codeBlockExampleStreamedDone(ctx context.Context) codeBlockExampleStreamedState {
+	s := codeBlockExampleStreamedState{Complete: len(codeBlockExampleStreamedBlocks)}
+	for _, block := range codeBlockExampleStreamedBlocks {
+		s.Lines = append(s.Lines, modules.HighlightCode(ctx, block.text(len(block.Code)), block.Language))
+	}
+	return s
+}
+
+func codeBlockExampleStreamedReplay(ctx context.Context) []ai.Step[codeBlockExampleStreamedState] {
+	total := 0
+	for _, block := range codeBlockExampleStreamedBlocks {
+		total += len(block.Code)
+	}
+	positions := codeBlockExampleStreamPositions(total)
+	steps := make([]ai.Step[codeBlockExampleStreamedState], len(positions))
+	for i := range steps {
+		steps[i].Delay = codeBlockExampleStreamDelay(i)
+	}
+	offset := 0
+	for _, block := range codeBlockExampleStreamedBlocks {
+		first := slices.IndexFunc(positions, func(position int) bool { return position > offset })
+		var lengths []int
+		for _, position := range positions[first:] {
+			lengths = append(lengths, len(block.text(position-offset)))
+		}
+		for i, lines := range modules.HighlightStream(ctx, block.text(len(block.Code)), block.Language, lengths) {
+			state := &steps[first+i].State
+			state.Lines = append(state.Lines, lines)
+			if positions[first+i]-offset >= len(block.Code) {
+				state.Complete++
+			}
+		}
+		offset += len(block.Code)
+	}
+	return steps
+}
+
+templ codeBlockExampleStreamed() {
+	@example.Example(example.Props{Title: "Streaming"}) {
+		@ai.Demo(ai.DemoProps[codeBlockExampleStreamedState]{
+			ID:      "code-block-example-streaming",
+			Initial: codeBlockExampleStreamedDone(ctx),
+			View:    codeBlockExampleStreamedView,
+			Update: func(codeBlockExampleStreamedState, string) []ai.Step[codeBlockExampleStreamedState] {
+				return codeBlockExampleStreamedReplay(ctx)
+			},
+		})
+	}
+}
+
+templ codeBlockExampleStreamedView(s codeBlockExampleStreamedState) {
+	<div class="flex flex-col gap-4">
+		for i, lines := range s.Lines {
+			{{ block := codeBlockExampleStreamedBlocks[i] }}
+			@codeblock.CodeBlock() {
+				if block.Title != "" {
+					@codeblock.Header() {
+						@codeblock.Title() {
+							{ block.Title }
+						}
+						@codeblock.Actions() {
+							@codeblock.CopyButton(codeblock.CopyButtonProps{
+								Value:    block.text(len(block.Code)),
+								Disabled: i >= s.Complete,
+							})
+						}
+					}
+				}
+				@codeblock.Content(codeblock.ContentProps{LineNumbers: block.LineNumbers}) {
+					for index, line := range lines {
+						@codeblock.Line(codeblock.LineProps{Variant: block.variant(index)}) {
+							@templ.Raw(line)
+						}
+					}
+				}
+			}
+		}
+		@button.Button(button.Props{
+			Variant:    button.VariantOutline,
+			Size:       button.SizeSm,
+			Class:      "self-start",
+			Disabled:   s.Complete < len(codeBlockExampleStreamedBlocks),
+			Attributes: ai.On("replay"),
+		}) {
+			Replay
+		}
+	</div>
+}
+
+// codeBlockExampleMarkdownBlock is a paragraph or a code fence of the answer
+// so far.
+type codeBlockExampleMarkdownBlock struct {
+	Text     string
+	Fence    bool
+	Language string
+	Open     bool
+	Lines    []string
+}
+
+func codeBlockExampleMarkdownBlocks(text string) []codeBlockExampleMarkdownBlock {
+	var blocks []codeBlockExampleMarkdownBlock
+	// Streamdown drops a single space at the end, two are a line break.
+	if strings.HasSuffix(text, " ") && !strings.HasSuffix(text, "  ") {
+		text = strings.TrimSuffix(text, " ")
+	}
+	for text != "" {
+		block := codeBlockExampleMarkdownBlock{}
+		if rest, ok := strings.CutPrefix(text, "```"); ok {
+			info, body, _ := strings.Cut(rest, "\n")
+			code, after, closed := strings.Cut(body, "\n```")
+			block = codeBlockExampleMarkdownBlock{Text: code, Fence: true, Language: info, Open: !closed}
+			text = after
+		} else {
+			block.Text, text, _ = strings.Cut(text, "\n\n")
+			block.Text = strings.TrimSpace(block.Text)
+		}
+		blocks = append(blocks, block)
+		text = strings.TrimLeft(text, "\n")
+	}
+	return blocks
+}
+
+type codeBlockExampleMarkdownState struct {
+	Blocks    []codeBlockExampleMarkdownBlock
+	Streaming bool
+}
+
+func codeBlockExampleMarkdownDone(ctx context.Context) codeBlockExampleMarkdownState {
+	blocks := codeBlockExampleMarkdownBlocks(codeBlockExampleAnswer)
+	for i, block := range blocks {
+		if block.Fence {
+			blocks[i].Lines = modules.HighlightCode(ctx, block.Text, block.Language)
+		}
+	}
+	return codeBlockExampleMarkdownState{Blocks: blocks}
+}
+
+func codeBlockExampleMarkdownReplay(ctx context.Context) []ai.Step[codeBlockExampleMarkdownState] {
+	positions := codeBlockExampleStreamPositions(len(codeBlockExampleAnswer))
+	steps := make([]ai.Step[codeBlockExampleMarkdownState], len(positions))
+	for i, position := range positions {
+		steps[i].Delay = codeBlockExampleStreamDelay(i)
+		steps[i].State = codeBlockExampleMarkdownState{
+			Blocks:    codeBlockExampleMarkdownBlocks(codeBlockExampleAnswer[:min(position, len(codeBlockExampleAnswer))]),
+			Streaming: position < len(codeBlockExampleAnswer),
+		}
+	}
+	for index, done := range codeBlockExampleMarkdownBlocks(codeBlockExampleAnswer) {
+		if !done.Fence {
+			continue
+		}
+		// The closing fence is code until it is complete.
+		code := done.Text + "\n``"
+		var at, lengths []int
+		for i, step := range steps {
+			if index < len(step.State.Blocks) && step.State.Blocks[index].Fence {
+				at = append(at, i)
+				lengths = append(lengths, len(step.State.Blocks[index].Text))
+			}
+		}
+		for i, lines := range modules.HighlightStream(ctx, code, done.Language, lengths) {
+			steps[at[i]].State.Blocks[index].Lines = lines
+		}
+	}
+	return steps
+}
+
+templ codeBlockExampleMarkdown() {
+	@example.Example(example.Props{Title: "Markdown"}) {
+		@ai.Demo(ai.DemoProps[codeBlockExampleMarkdownState]{
+			ID:      "code-block-example-markdown",
+			Initial: codeBlockExampleMarkdownDone(ctx),
+			View:    codeBlockExampleMarkdownView,
+			Update: func(codeBlockExampleMarkdownState, string) []ai.Step[codeBlockExampleMarkdownState] {
+				return codeBlockExampleMarkdownReplay(ctx)
+			},
+		})
+	}
+}
+
+// codeBlockExampleMarkdownView renders the answer like Streamdown does.
+templ codeBlockExampleMarkdownView(s codeBlockExampleMarkdownState) {
+	{{ answer := codeBlockExampleMarkdownBlocks(codeBlockExampleAnswer) }}
+	<div class="flex flex-col gap-4 text-sm">
+		<div class="space-y-4 whitespace-normal [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+			for i, block := range s.Blocks {
+				if block.Fence {
+					@codeblock.CodeBlock(codeblock.Props{Class: "my-3"}) {
+						@codeblock.Header() {
+							@codeblock.Title() {
+								{ utils.IfElse(block.Language != "", block.Language, "text") }
+							}
+							@codeblock.Actions() {
+								@codeblock.CopyButton(codeblock.CopyButtonProps{
+									Value:    answer[i].Text + "\n",
+									Disabled: block.Open,
+								})
+							}
+						}
+						@codeblock.Content() {
+							@codeBlockExampleLines(block.Lines)
+						}
+					}
+				} else {
+					<p>
+						@codeBlockExampleInline(block.Text)
+					</p>
+				}
+			}
+		</div>
+		@button.Button(button.Props{
+			Variant:    button.VariantOutline,
+			Size:       button.SizeSm,
+			Class:      "self-start",
+			Disabled:   s.Streaming,
+			Attributes: ai.On("replay"),
+		}) {
+			Replay
+		}
+	</div>
+}
+
+// codeBlockExampleInline renders inline code, also while its closing
+// backtick is missing.
+templ codeBlockExampleInline(text string) {
+	{{ parts := strings.Split(text, "`") }}
+	for i, part := range parts {
+		if i%2 == 0 {
+			{ part }
+		} else if part == "" {
+			{ "`" }
+		} else {
+			<code class="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]">{ part }</code>
+		}
+	}
+}
+
+templ codeBlockExampleLanguages() {
+	@example.Example(example.Props{Title: "Languages"}) {
+		<div class="flex flex-col gap-4">
+			for _, sample := range codeBlockExampleSamples {
+				@codeblock.CodeBlock() {
+					@codeblock.Header() {
+						@codeblock.Title() {
+							{ sample.Title }
+						}
+					}
+					@codeBlockExampleHighlighted(sample.Code, sample.Language, codeblock.ContentProps{})
+				}
+			}
+			@codeblock.CodeBlock() {
+				@codeblock.Header() {
+					@codeblock.Title() {
+						ANSI
+					}
+				}
+				@codeBlockExampleHighlighted(codeBlockExampleAnsi, "ansi", codeblock.ContentProps{Wrap: true})
+			}
+		</div>
+	}
+}
+
+templ codeBlockExampleInCard() {
+	@example.Example(example.Props{Title: "Card and Dialog"}) {
+		<div class="flex flex-col items-start gap-4">
+			@card.Card(card.Props{Class: "w-full"}) {
+				@card.Header() {
+					@card.Title() {
+						Install templ
+					}
+					@card.Description() {
+						Add the package to your project.
+					}
+				}
+				@card.Content() {
+					@codeblock.CodeBlock() {
+						@codeblock.Header() {
+							@codeblock.Title() {
+								Terminal
+							}
+							@codeblock.Actions() {
+								@codeblock.CopyButton(codeblock.CopyButtonProps{Value: "go get github.com/a-h/templ"})
+							}
+						}
+						@codeBlockExampleHighlighted("go get github.com/a-h/templ", "bash", codeblock.ContentProps{})
+					}
+				}
+			}
+			@dialog.Dialog() {
+				@button.Button(button.Props{Variant: button.VariantOutline, Attributes: dialog.Trigger(ctx)}) {
+					View handler
+				}
+				@dialog.Content(dialog.ContentProps{Class: "sm:max-w-xl"}) {
+					@dialog.Header() {
+						@dialog.Title() {
+							handlers/chat.go
+						}
+						@dialog.Description() {
+							The handler that streams the answer.
+						}
+					}
+					@codeblock.CodeBlock() {
+						@codeBlockExampleHighlighted(codeBlockExampleSource, "go", codeblock.ContentProps{LineNumbers: true})
+					}
+				}
+			}
+		</div>
+	}
+}
+
+templ codeBlockExampleInMessage() {
+	@example.Example(example.Props{Title: "Chat Answer"}) {
+		<div class="flex flex-col gap-4 text-sm">
+			@message.Message(message.Props{Align: message.AlignEnd}) {
+				@message.Content() {
+					@bubble.Bubble() {
+						@bubble.Content() {
+							How do I stream a response?
+						}
+					}
+				}
+			}
+			@message.Message() {
+				@message.Content(message.ContentProps{Class: "gap-3"}) {
+					<p>Create a handler that returns the stream:</p>
+					@codeblock.CodeBlock() {
+						@codeblock.Header() {
+							@codeblock.Title() {
+								handlers/chat.go
+							}
+							@codeblock.Actions() {
+								@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleSource})
+							}
+						}
+						@codeBlockExampleHighlighted(codeBlockExampleSource, "go", codeblock.ContentProps{})
+					}
+					<p>The browser renders it as it arrives.</p>
+				}
+			}
+		</div>
+	}
+}
+
+templ codeBlockExampleTabs() {
+	@example.Example(example.Props{Title: "Tabs"}) {
+		@tabs.Tabs(tabs.Props{DefaultValue: codeBlockExampleFiles[0].Title}) {
+			@tabs.List() {
+				for _, file := range codeBlockExampleFiles {
+					@tabs.Trigger(tabs.TriggerProps{Value: file.Title}) {
+						{ path.Base(file.Title) }
+					}
+				}
+			}
+			for _, file := range codeBlockExampleFiles {
+				@tabs.Content(tabs.ContentProps{Value: file.Title}) {
+					@codeblock.CodeBlock() {
+						@codeblock.Header() {
+							@codeblock.Title() {
+								{ file.Title }
+							}
+							@codeblock.Actions() {
+								@codeblock.CopyButton(codeblock.CopyButtonProps{Value: file.Code})
+							}
+						}
+						@codeBlockExampleHighlighted(file.Code, file.Language, codeblock.ContentProps{LineNumbers: true})
+					}
+				}
+			}
+		}
+	}
+}
+
+templ codeBlockExampleRtl() {
+	@example.Example(example.Props{Title: "RTL"}) {
+		<div dir="rtl" class="flex flex-col gap-3 text-sm">
+			<p>أنشئ ملف المسار وأعد البث إلى العميل.</p>
+			@codeblock.CodeBlock() {
+				@codeblock.Header() {
+					@codeblock.Title() {
+						handlers/chat.go
+					}
+					@codeblock.Actions() {
+						@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockExampleSource})
+					}
+				}
+				@codeBlockExampleHighlighted(codeBlockExampleSource, "go", codeblock.ContentProps{LineNumbers: true})
+			}
+		</div>
+	}
+}

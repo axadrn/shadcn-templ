@@ -1,0 +1,26 @@
+package reasoning
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ ReasoningBasic() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible() {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.CircleCheck()
+					}
+					@trace.Title() {
+						Thought
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+				{ "The dev task runs go run main.go with no flags. Nothing in .env or Taskfile.yml sets PORT, so it falls back to 8080." }
+			}
+		}
+	}
+}

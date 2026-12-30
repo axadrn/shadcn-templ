@@ -1,0 +1,211 @@
+package promptinput
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/attachment"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/dropdownmenu"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/inputgroup"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type promptInputDemoOption struct{ ID, Name string }
+
+type promptInputDemoProvider struct {
+	Name   string
+	Models []promptInputDemoOption
+}
+
+var promptInputDemoProviders = []promptInputDemoProvider{
+	{Name: "OpenAI", Models: []promptInputDemoOption{
+		{"gpt-5", "GPT-5"},
+		{"gpt-5-mini", "GPT-5 mini"},
+	}},
+	{Name: "Anthropic", Models: []promptInputDemoOption{
+		{"claude-sonnet-4-5", "Claude Sonnet 4.5"},
+		{"claude-haiku-4-5", "Claude Haiku 4.5"},
+	}},
+}
+
+var promptInputDemoEfforts = []promptInputDemoOption{
+	{"low", "Low"},
+	{"medium", "Medium"},
+	{"high", "High"},
+}
+
+templ PromptInputDemo() {
+	<div class="mx-auto w-full max-w-lg py-6">
+		<form>
+			<input type="file" multiple class="sr-only" tabindex="-1"/>
+			@inputgroup.InputGroup() {
+				@inputgroup.Textarea(inputgroup.TextareaProps{
+					Placeholder: "Ask the agent to change your code...",
+					Class:       "p-3",
+				})
+				@inputgroup.Addon(inputgroup.AddonProps{Align: inputgroup.AlignBlockEnd}) {
+					@inputgroup.Button(inputgroup.ButtonProps{
+						Size:       inputgroup.ButtonSizeIconSm,
+						Variant:    button.VariantOutline,
+						Class:      "rounded-full",
+						Attributes: templ.Attributes{"aria-label": "Attach files"},
+					}) {
+						@icon.Plus()
+					}
+					@dropdownmenu.DropdownMenu() {
+						{{ model := promptInputDemoProviders[0].Models[0] }}
+						@inputgroup.Button(inputgroup.ButtonProps{
+							Size:       inputgroup.ButtonSizeSm,
+							Variant:    button.VariantOutline,
+							Class:      "ml-auto",
+							Attributes: utils.MergeAttributes(dropdownmenu.Trigger(ctx), templ.Attributes{"aria-label": "Model: " + model.Name}),
+						}) {
+							{ model.Name }
+							@icon.ChevronDown()
+						}
+						@dropdownmenu.Content(dropdownmenu.ContentProps{Align: dropdownmenu.AlignStart, Class: "w-48"}) {
+							@dropdownmenu.RadioGroup(dropdownmenu.RadioGroupProps{DefaultValue: model.ID}) {
+								for i, provider := range promptInputDemoProviders {
+									if i > 0 {
+										@dropdownmenu.Separator()
+									}
+									@dropdownmenu.Group() {
+										@dropdownmenu.Label() {
+											{ provider.Name }
+										}
+										for _, item := range provider.Models {
+											@dropdownmenu.RadioItem(dropdownmenu.RadioItemProps{Value: item.ID, CloseOnClick: true}) {
+												{ item.Name }
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+					@dropdownmenu.DropdownMenu() {
+						{{ effort := promptInputDemoEfforts[1] }}
+						@inputgroup.Button(inputgroup.ButtonProps{
+							Size:       inputgroup.ButtonSizeSm,
+							Variant:    button.VariantOutline,
+							Attributes: utils.MergeAttributes(dropdownmenu.Trigger(ctx), templ.Attributes{"aria-label": "Effort: " + effort.Name}),
+						}) {
+							<span class="text-muted-foreground">Effort</span>
+							{ effort.Name }
+							@icon.ChevronDown()
+						}
+						@dropdownmenu.Content(dropdownmenu.ContentProps{Align: dropdownmenu.AlignStart, Class: "w-36"}) {
+							@dropdownmenu.Group() {
+								@dropdownmenu.Label() {
+									Effort
+								}
+								@dropdownmenu.RadioGroup(dropdownmenu.RadioGroupProps{DefaultValue: effort.ID}) {
+									for _, item := range promptInputDemoEfforts {
+										@dropdownmenu.RadioItem(dropdownmenu.RadioItemProps{Value: item.ID, CloseOnClick: true}) {
+											{ item.Name }
+										}
+									}
+								}
+							}
+						}
+					}
+					@inputgroup.Button(inputgroup.ButtonProps{
+						Type:       button.TypeSubmit,
+						Size:       inputgroup.ButtonSizeIconSm,
+						Variant:    button.VariantDefault,
+						Class:      "rounded-full",
+						Disabled:   true,
+						Attributes: templ.Attributes{"aria-label": "Send"},
+					}) {
+						@icon.ArrowUp()
+					}
+				}
+			}
+		</form>
+		<template>
+			@inputgroup.Addon(inputgroup.AddonProps{Align: inputgroup.AlignBlockStart, Class: "flex-wrap"})
+		</template>
+		<template>
+			@attachment.Attachment(attachment.Props{Size: attachment.SizeSm}) {
+				@attachment.Media() {
+					@icon.FileText()
+				}
+				@attachment.Content() {
+					@attachment.Title()
+				}
+				@attachment.Actions() {
+					@attachment.Action() {
+						@icon.X()
+					}
+				}
+			}
+		</template>
+	</div>
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			const root = document.currentScript.previousElementSibling;
+			const form = root.querySelector("form");
+			const picker = form.querySelector('input[type="file"]');
+			const group = form.querySelector('[data-slot="input-group"]');
+			const input = group.querySelector("textarea");
+			const send = group.querySelector('[type="submit"]');
+			const [addon, attachment] = [...root.querySelectorAll("template")].map((t) => t.content.firstElementChild);
+			let files = null;
+
+			function render() {
+				input.defaultValue = input.value;
+				send.disabled = !input.value.trim();
+				send.toggleAttribute("data-disabled", send.disabled);
+			}
+			function clearFiles() {
+				files?.remove();
+				files = null;
+			}
+			// The browser brings a typed text back with the page, but not the state.
+			window.addEventListener("pageshow", () => (input.value = input.defaultValue), { once: true });
+			input.addEventListener("input", render);
+			input.addEventListener("keydown", (e) => {
+				if (e.key !== "Enter" || e.shiftKey) return;
+				e.preventDefault();
+				form.requestSubmit();
+			});
+			form.addEventListener("submit", (e) => {
+				e.preventDefault();
+				if (send.disabled) return;
+				input.value = "";
+				clearFiles();
+				render();
+			});
+
+			group.querySelector('[aria-label="Attach files"]').addEventListener("click", () => picker.click());
+			picker.addEventListener("change", () => {
+				for (const file of picker.files) {
+					if (!files) {
+						files = addon.cloneNode(true);
+						group.prepend(files);
+					}
+					const item = attachment.cloneNode(true);
+					item.querySelector('[data-slot="attachment-title"]').textContent = file.name;
+					const remove = item.querySelector('[data-slot="attachment-action"]');
+					remove.setAttribute("aria-label", "Remove " + file.name);
+					remove.addEventListener("click", () => {
+						item.remove();
+						if (!files.childElementCount) clearFiles();
+					});
+					files.append(item);
+				}
+				picker.value = "";
+			});
+
+			// The menus are portaled when they open: listen on the groups themselves.
+			root.querySelectorAll('[data-slot="dropdown-menu-radio-group"]').forEach((group) => {
+				const trigger = root.querySelector(`[data-templ-controls="${group.closest('[role="menu"]').id}"]`);
+				const text = [...trigger.childNodes].findLast((node) => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim());
+				group.addEventListener("dropdownmenu-value-change", (e) => {
+					const name = group.querySelector(`[data-templ-value="${e.detail.value}"]`).lastChild.textContent.trim();
+					text.nodeValue = name;
+					trigger.setAttribute("aria-label", trigger.getAttribute("aria-label").replace(/: .*/, ": " + name));
+				});
+			});
+		})();
+	</script>
+}

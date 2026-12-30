@@ -1,0 +1,24 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+)
+
+const codeBlockLineNumbersCode = `{
+  "name": "chat",
+  "private": true,
+  "scripts": {
+    "dev": "task dev",
+    "build": "task build"
+  }
+}`
+
+templ CodeBlockLineNumbers() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+				{ codeBlockLineNumbersCode }
+			}
+		}
+	</div>
+}

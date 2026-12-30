@@ -1,0 +1,73 @@
+package plan
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+type planBasicStep struct {
+	Title string
+	// Status is empty for a step that is done.
+	Status trace.Status
+}
+
+var planBasicSteps = []planBasicStep{
+	{Title: "Add github.com/a-h/templ"},
+	{Title: "Replace html/template imports"},
+	{Title: "Rename .gohtml to .templ", Status: trace.StatusRunning},
+	{Title: "Update the ExecuteTemplate calls", Status: trace.StatusPending},
+	{Title: "Run the type checker", Status: trace.StatusPending},
+}
+
+func planBasicDone() int {
+	done := 0
+	for _, step := range planBasicSteps {
+		if step.Status == "" {
+			done++
+		}
+	}
+	return done
+}
+
+templ PlanBasic() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: trace.StatusRunning}) {
+					@trace.Icon() {
+						@icon.Route()
+					}
+					@trace.Title() {
+						Plan: migrate to templ
+					}
+					@trace.Description() {
+						{ strconv.Itoa(planBasicDone()) } of { strconv.Itoa(len(planBasicSteps)) } done
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@trace.Trace() {
+					for _, step := range planBasicSteps {
+						@trace.Line(trace.LineProps{Status: step.Status}) {
+							@trace.Icon() {
+								switch step.Status {
+									case trace.StatusRunning:
+										@icon.CircleDot()
+									case trace.StatusPending:
+										@icon.Circle()
+									default:
+										@icon.CircleCheck()
+								}
+							}
+							@trace.Title() {
+								{ step.Title }
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

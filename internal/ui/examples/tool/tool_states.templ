@@ -1,0 +1,66 @@
+package tool
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ ToolStates() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible() {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.Terminal()
+					}
+					@trace.Title() {
+						Ran git status --short
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						{ " M internal/chat/send.go\n M components/chat.templ" }
+					}
+				}
+			}
+		}
+		@trace.Collapsible() {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+					@trace.Icon() {
+						@icon.Terminal()
+					}
+					@trace.Title() {
+						Failed to run pnpm dev
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						Command timed out after 120 seconds.
+					}
+				}
+			}
+		}
+		@trace.Line() {
+			@trace.Icon() {
+				@icon.Terminal()
+			}
+			@trace.Title() {
+				Denied rm -rf dist
+			}
+		}
+		@trace.Line(trace.LineProps{Status: trace.StatusRunning}) {
+			@trace.Icon() {
+				@icon.Terminal()
+			}
+			@trace.Title() {
+				Running pnpm test
+			}
+		}
+	}
+}

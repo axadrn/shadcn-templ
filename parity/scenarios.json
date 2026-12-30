@@ -857,5 +857,1334 @@
     {
       "type": "ab"
     }
+  ],
+  "trace-collapsible": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger]"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "key": " "
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger]"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger]"
+    }
+  ],
+  "trace-commit": [
+    {
+      "click": "[data-slot=sheet-trigger]"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "click": "[data-slot=sheet-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=sheet-close]"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger]"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger]"
+    },
+    {
+      "click": "[data-slot=sheet-trigger] >> nth=1"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "down": [
+        5,
+        5
+      ],
+      "up": true
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "hover": "[data-slot=sheet-trigger]"
+    }
+  ],
+  "trace-dialog": [
+    {
+      "hover": "[data-slot=dialog-trigger]"
+    },
+    {
+      "click": "[data-slot=dialog-trigger]"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "hover": "[data-slot=dialog-content] a >> nth=1"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "down": [
+        5,
+        5
+      ],
+      "up": true
+    },
+    {
+      "click": "[data-slot=dialog-trigger]"
+    },
+    {
+      "click": "[data-slot=dialog-close]"
+    }
+  ],
+  "trace-link": [
+    {
+      "hover": "a >> nth=0"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "trace-group": [
+    {
+      "hover": "[data-slot=trace-line]"
+    }
+  ],
+  "trace-static": [
+    {
+      "hover": "[data-slot=trace-line]"
+    }
+  ],
+  "trace-open": [
+    {
+      "click": "[data-slot=button]"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=button]"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": " "
+    },
+    {
+      "key": " "
+    }
+  ],
+  "trace-sheet": [
+    {
+      "click": "[data-slot=sheet-trigger]"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "key": " "
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "click": "[data-slot=sheet-trigger]"
+    },
+    {
+      "down": [
+        5,
+        5
+      ],
+      "up": true
+    }
+  ],
+  "trace-sources": [
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "hover": "a >> nth=1"
+    },
+    {
+      "click": "[aria-expanded]"
+    },
+    {
+      "click": "[aria-expanded]"
+    }
+  ],
+  "trace-status": [
+    {
+      "hover": "[data-slot=trace-line] >> nth=1"
+    }
+  ],
+  "trace-steps": [
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "hover": "a >> nth=0"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "trace-turn": [
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=3"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2"
+    },
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=2"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=3"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2"
+    }
+  ],
+  "chain-of-thought-basic": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "reasoning-basic": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Space"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "reasoning-duration": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "task-basic": [
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "hover": "a >> nth=1"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "trace-description": [
+    {
+      "hover": "[data-slot=trace-line]"
+    }
+  ],
+  "chain-of-thought-demo": [
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=3"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "hover": "[data-slot=trace-collapsible-content] a"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    }
+  ],
+  "reasoning-demo": [
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "task-demo": [
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "trace-demo": [
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=3"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=4"
+    },
+    {
+      "hover": "[data-slot=trace-collapsible-content] a"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=4"
+    }
+  ],
+  "trace-thinking": [
+    {
+      "key": "Tab"
+    }
+  ],
+  "trace-tool-calls": [
+    {
+      "key": "Tab"
+    }
+  ],
+  "tool-basic": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "focus": "pre"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "tool-states": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Space"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "subagent-basic": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "subagent-details": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Space"
+    }
+  ],
+  "subagent-running": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "subagent-demo": [
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=3"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Space"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "click": "button:text-is('Replay')",
+      "wait": 7500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "button:text-is('Replay')",
+      "wait": 7500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Shift+Tab"
+    }
+  ],
+  "tool-sheet": [
+    {
+      "click": "[data-slot=button]",
+      "wait": 6500
+    },
+    {
+      "hover": "[data-slot=sheet-trigger]"
+    },
+    {
+      "click": "[data-slot=sheet-trigger]"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "click": "[data-slot=sheet-close]"
+    },
+    {
+      "click": "[data-slot=sheet-trigger]"
+    },
+    {
+      "click": "[data-slot=sheet-overlay]"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "click": "button:text-is('Reset')"
+    },
+    {
+      "click": "[data-slot=button]",
+      "wait": 6500
+    },
+    {
+      "click": "[data-slot=sheet-trigger]"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Shift+Tab"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "click": "button:text-is('Reset')"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "tool-approval": [
+    {
+      "click": "[data-slot=button]",
+      "wait": 6500
+    },
+    {
+      "hover": "button:text-is('Deny')"
+    },
+    {
+      "hover": "button:text-is('Approve')"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "click": "button:text-is('Approve')",
+      "wait": 4000
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "click": "button:text-is('Reset')"
+    },
+    {
+      "click": "[data-slot=button]",
+      "wait": 6500
+    },
+    {
+      "click": "button:text-is('Deny')",
+      "wait": 4000
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "button:text-is('Reset')"
+    }
+  ],
+  "terminal-basic": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "focus": "pre"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "terminal-demo": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1",
+      "wait": 500
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "terminal-error": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "test-results-basic": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1",
+      "wait": 500
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "test-results-demo": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=3",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Enter"
+    }
+  ],
+  "test-results-suites": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=3",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "stack-trace-basic": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "stack-trace-demo": [
+    {
+      "hover": "[data-slot=trace-collapsible-trigger] >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "hover": "a >> nth=1"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=2",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1",
+      "wait": 500
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "stack-trace-frames": [
+    {
+      "hover": "a >> nth=0"
+    },
+    {
+      "click": "a >> nth=0"
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=1",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger] >> nth=0",
+      "wait": 500
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "file-tree-demo": [
+    {
+      "hover": "button:has-text('app')"
+    },
+    {
+      "click": "button:has-text('page.t')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('app')",
+      "wait": 500
+    },
+    {
+      "key": "Enter",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('login')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('components')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('components')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('ui')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('ui')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('button.t')",
+      "wait": 500
+    },
+    {
+      "hover": "button:has-text('layout')"
+    }
+  ],
+  "inline-citation-demo": [
+    {
+      "hover": ":is([data-slot=hover-card-trigger],[data-templ-hover-card-trigger]) >> nth=0",
+      "wait": 700
+    },
+    {
+      "hover": ":is([data-slot=hover-card-trigger],[data-templ-hover-card-trigger]) >> nth=1",
+      "wait": 700
+    },
+    {
+      "hover": ":is([data-slot=hover-card-trigger],[data-templ-hover-card-trigger]) >> nth=2",
+      "wait": 700
+    },
+    {
+      "hover": ":is([data-slot=hover-card-trigger],[data-templ-hover-card-trigger]) >> nth=3",
+      "wait": 700
+    },
+    {
+      "hover": ":is([data-slot=hover-card-trigger],[data-templ-hover-card-trigger]) >> nth=4",
+      "wait": 700
+    },
+    {
+      "hover": "[data-slot=hover-card-content] a",
+      "wait": 500
+    },
+    {
+      "key": "Escape",
+      "wait": 600
+    },
+    {
+      "key": "Tab",
+      "wait": 600
+    },
+    {
+      "key": "Tab",
+      "wait": 600
+    }
+  ],
+  "context-demo": [
+    {
+      "hover": "[data-slot=hover-card-trigger]",
+      "wait": 900
+    },
+    {
+      "hover": "[data-slot=hover-card-content]"
+    },
+    {
+      "key": "Escape",
+      "wait": 600
+    },
+    {
+      "focus": "[data-slot=hover-card-trigger]",
+      "wait": 900
+    },
+    {
+      "key": "Escape",
+      "wait": 600
+    }
+  ],
+  "collapsible-file-tree": [
+    {
+      "click": "button:has-text('components')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('ui')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('components')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('components')",
+      "wait": 500
+    },
+    {
+      "click": "button:has-text('ui')",
+      "wait": 500
+    }
+  ],
+  "prompt-input-demo": [
+    {
+      "click": "textarea"
+    },
+    {
+      "type": "Add a toggle"
+    },
+    {
+      "key": "Shift+Enter"
+    },
+    {
+      "type": "x"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "type": "  "
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "type": "hello"
+    },
+    {
+      "click": "[aria-label=Send]"
+    },
+    {
+      "click": "[aria-label^=Model]"
+    },
+    {
+      "key": "ArrowDown"
+    },
+    {
+      "key": "ArrowDown"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "click": "[aria-label^=Model]"
+    },
+    {
+      "click": "[role=menuitemradio]:has-text('GPT-5 mini')"
+    },
+    {
+      "click": "[aria-label^=Effort]"
+    },
+    {
+      "click": "[role=menuitemradio]:has-text('High')"
+    },
+    {
+      "click": "[aria-label^=Effort]"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "model-selector-demo": [
+    {
+      "click": "textarea"
+    },
+    {
+      "type": "Add a toggle"
+    },
+    {
+      "key": "Shift+Enter"
+    },
+    {
+      "type": "x"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "click": "[aria-label=Attach]"
+    },
+    {
+      "type": "hello"
+    },
+    {
+      "click": "textarea"
+    },
+    {
+      "type": "hello"
+    },
+    {
+      "click": "[aria-label=Send]"
+    },
+    {
+      "click": "[aria-label^=Model]"
+    },
+    {
+      "key": "ArrowDown"
+    },
+    {
+      "key": "ArrowDown"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "click": "[aria-label^=Model]"
+    },
+    {
+      "click": "[role=menuitemradio]:has-text('GPT-5 mini')"
+    },
+    {
+      "click": "[aria-label^=Effort]"
+    },
+    {
+      "click": "[role=menuitemradio]:has-text('High')"
+    },
+    {
+      "click": "[aria-label^=Effort]"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "suggestion-demo": [
+    {
+      "click": "button:has-text('Fix the failing')"
+    },
+    {
+      "click": "button:has-text('Write tests')"
+    },
+    {
+      "click": "textarea"
+    },
+    {
+      "type": "What is this?"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "type": "Add a loading state "
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "click": "[type=submit]"
+    },
+    {
+      "click": "button:has-text('unused')"
+    }
+  ],
+  "message-pattern": [
+    {
+      "hover": "[aria-label=Edit]"
+    },
+    {
+      "hover": "[aria-label='Good response']"
+    },
+    {
+      "click": "[aria-label='Good response']"
+    },
+    {
+      "click": "[aria-label='Bad response']"
+    },
+    {
+      "hover": "[aria-label='Bad response']"
+    },
+    {
+      "click": "[aria-label='Bad response']"
+    },
+    {
+      "click": "[data-slot=message-footer].px-0 button",
+      "wait": 300
+    },
+    {
+      "move": [
+        5,
+        5
+      ],
+      "wait": 100
+    },
+    {
+      "hover": "[aria-label=Copied]",
+      "wait": 300
+    },
+    {
+      "move": [
+        5,
+        5
+      ],
+      "wait": 2200
+    },
+    {
+      "click": "[aria-label=Retry]"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Shift+Tab"
+    }
+  ],
+  "chat-demo": [
+    {
+      "click": "[type=submit]",
+      "wait": 4800
+    },
+    {
+      "click": "[type=submit]",
+      "wait": 4800
+    },
+    {
+      "click": "[type=submit]",
+      "wait": 4300
+    },
+    {
+      "click": "[data-slot=trace-collapsible-trigger]",
+      "wait": 500
+    },
+    {
+      "click": "[aria-label='Reset conversation']",
+      "wait": 500
+    }
+  ],
+  "family:code-block": [
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "code-block-tabs": [
+    {
+      "click": "[role=tab]:nth-of-type(2)"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "family:plan": [
+    {
+      "click": "[data-slot$=\"collapsible-trigger\"]"
+    },
+    {
+      "click": "[data-slot$=\"collapsible-trigger\"]"
+    }
+  ],
+  "family:queue": [
+    {
+      "click": "[data-slot$=\"collapsible-trigger\"]"
+    },
+    {
+      "click": "[data-slot$=\"collapsible-trigger\"]"
+    }
+  ],
+  "family:sources": [
+    {
+      "click": "[data-slot$=\"collapsible-trigger\"]"
+    },
+    {
+      "click": "[data-slot$=\"collapsible-trigger\"]"
+    }
+  ],
+  "confirmation-demo": [
+    {
+      "key": "Tab"
+    }
+  ],
+  "checkpoint-demo": [
+    {
+      "key": "Tab"
+    }
+  ],
+  "demo": [
+    {
+      "click": "[data-slot=alert-dialog-trigger]"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "click": "[data-slot=dropdown-menu-trigger]"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "key": "Tab"
+    }
+  ],
+  "resizable-example": [
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "ArrowRight"
+    },
+    {
+      "key": "Tab"
+    },
+    {
+      "key": "ArrowDown"
+    }
   ]
 }

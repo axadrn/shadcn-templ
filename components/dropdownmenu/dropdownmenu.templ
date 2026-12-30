@@ -161,6 +161,8 @@ type RadioItemProps struct {
 	Attributes templ.Attributes
 	Value      string
 	Disabled   bool
+	// CloseOnClick closes the menu once the item is picked.
+	CloseOnClick bool
 }
 
 type radioState struct {
@@ -506,6 +508,9 @@ templ RadioItem(props ...RadioItemProps) {
 		data-slot="dropdown-menu-radio-item"
 		if p.Value != "" {
 			data-templ-value={ p.Value }
+		}
+		if p.CloseOnClick {
+			data-templ-close-on-click="true"
 		}
 		role="menuitemradio"
 		tabindex="-1"

@@ -1,0 +1,107 @@
+package queue
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+type queueDescriptionsTodo struct {
+	Title       string
+	Description string
+	Done        bool
+}
+
+var queueDescriptionsTodos = []queueDescriptionsTodo{
+	{Title: "Write the migration guide", Description: "Cover the renamed props and the new data attributes.", Done: true},
+	{Title: "Add a changeset", Done: true},
+	{Title: "Fix the focus ring on the select trigger", Description: "It is clipped by overflow-hidden on the field."},
+	{Title: "Update the registry snapshots"},
+	{Title: "Add tests for the combobox", Description: "Typing, clearing and keyboard selection."},
+}
+
+func queueDescriptionsSplit() (pending, completed []queueDescriptionsTodo) {
+	for _, todo := range queueDescriptionsTodos {
+		if todo.Done {
+			completed = append(completed, todo)
+		} else {
+			pending = append(pending, todo)
+		}
+	}
+	return pending, completed
+}
+
+templ queueDescriptionsLine(todo queueDescriptionsTodo) {
+	@trace.Line() {
+		@trace.Icon() {
+			if todo.Done {
+				@icon.CircleCheck()
+			} else {
+				@icon.Circle()
+			}
+		}
+		@trace.Title() {
+			{ todo.Title }
+		}
+	}
+}
+
+templ queueDescriptionsRow(todo queueDescriptionsTodo) {
+	if todo.Description == "" {
+		@queueDescriptionsLine(todo)
+	} else {
+		@trace.Collapsible() {
+			@trace.CollapsibleTrigger() {
+				@queueDescriptionsLine(todo)
+			}
+			@trace.CollapsibleContent() {
+				{ todo.Description }
+			}
+		}
+	}
+}
+
+templ QueueDescriptions() {
+	{{ pending, completed := queueDescriptionsSplit() }}
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.ListTodo()
+					}
+					@trace.Title() {
+						{ strconv.Itoa(len(pending)) } to do
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					for _, todo := range pending {
+						@queueDescriptionsRow(todo)
+					}
+				}
+			}
+		}
+		@trace.Collapsible() {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.ListChecks()
+					}
+					@trace.Title() {
+						{ strconv.Itoa(len(completed)) } completed
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					for _, todo := range completed {
+						@queueDescriptionsRow(todo)
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,68 @@
+package contextusage
+
+import (
+	"math"
+	"strconv"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/hovercard"
+	"github.com/axadrn/shadcn-templ/v2/components/progress"
+)
+
+const contextDemoLimit = 128000
+
+var contextDemoRows = []struct {
+	label string
+	value int
+}{
+	{"Input", 8420},
+	{"Output", 1260},
+	{"Reasoning", 980},
+}
+
+func contextDemoUsed() int {
+	used := 0
+	for _, row := range contextDemoRows {
+		used += row.value
+	}
+	return used
+}
+
+func contextDemoTokens(value int) string {
+	if value < 1000 {
+		return strconv.Itoa(value)
+	}
+	return strings.TrimSuffix(strconv.FormatFloat(float64(value)/1000, 'f', 1, 64), ".0") + "k"
+}
+
+templ ContextDemo() {
+	{{ used := contextDemoUsed() }}
+	{{ percent := int(math.Round(float64(used) / contextDemoLimit * 100)) }}
+	<div class="flex justify-center py-12">
+		@hovercard.HoverCard(hovercard.Props{Delay: 10, CloseDelay: 100}) {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Attributes: hovercard.Trigger(ctx),
+			}) {
+				{ percent }% context
+			}
+			@hovercard.Content(hovercard.ContentProps{Class: "flex w-64 flex-col gap-3"}) {
+				<div class="flex items-center justify-between gap-3 text-sm">
+					<span class="font-medium">Context</span>
+					<span class="text-muted-foreground">{ contextDemoTokens(used) } / { contextDemoTokens(contextDemoLimit) }</span>
+				</div>
+				@progress.Progress(progress.Props{Value: percent, Attributes: templ.Attributes{"aria-label": "Context used"}})
+				<div class="flex flex-col gap-1 text-sm">
+					for _, row := range contextDemoRows {
+						<div class="flex justify-between gap-3">
+							<span class="text-muted-foreground">{ row.label }</span>
+							<span>{ contextDemoTokens(row.value) }</span>
+						</div>
+					}
+				</div>
+			}
+		}
+	</div>
+}

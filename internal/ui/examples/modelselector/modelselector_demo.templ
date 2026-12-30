@@ -1,0 +1,166 @@
+package modelselector
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/dropdownmenu"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/inputgroup"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type modelSelectorDemoOption struct{ ID, Name string }
+
+type modelSelectorDemoProvider struct {
+	Name   string
+	Models []modelSelectorDemoOption
+}
+
+var modelSelectorDemoProviders = []modelSelectorDemoProvider{
+	{Name: "OpenAI", Models: []modelSelectorDemoOption{
+		{"gpt-5", "GPT-5"},
+		{"gpt-5-mini", "GPT-5 mini"},
+	}},
+	{Name: "Anthropic", Models: []modelSelectorDemoOption{
+		{"claude-sonnet-4-5", "Claude Sonnet 4.5"},
+		{"claude-haiku-4-5", "Claude Haiku 4.5"},
+	}},
+}
+
+var modelSelectorDemoEfforts = []modelSelectorDemoOption{
+	{"low", "Low"},
+	{"medium", "Medium"},
+	{"high", "High"},
+}
+
+templ ModelSelectorDemo() {
+	<div class="mx-auto w-full max-w-lg py-6">
+		<form>
+			@inputgroup.InputGroup() {
+				@inputgroup.Textarea(inputgroup.TextareaProps{
+					Placeholder: "Ask the agent to change your code...",
+					Class:       "p-3",
+				})
+				@inputgroup.Addon(inputgroup.AddonProps{Align: inputgroup.AlignBlockEnd}) {
+					@inputgroup.Button(inputgroup.ButtonProps{
+						Type:       button.TypeSubmit,
+						Size:       inputgroup.ButtonSizeIconSm,
+						Variant:    button.VariantOutline,
+						Class:      "rounded-full",
+						Attributes: templ.Attributes{"aria-label": "Attach"},
+					}) {
+						@icon.Plus()
+					}
+					@dropdownmenu.DropdownMenu() {
+						{{ model := modelSelectorDemoProviders[0].Models[0] }}
+						@inputgroup.Button(inputgroup.ButtonProps{
+							Size:       inputgroup.ButtonSizeSm,
+							Variant:    button.VariantOutline,
+							Class:      "ml-auto",
+							Attributes: utils.MergeAttributes(dropdownmenu.Trigger(ctx), templ.Attributes{"aria-label": "Model: " + model.Name}),
+						}) {
+							{ model.Name }
+							@icon.ChevronDown()
+						}
+						@dropdownmenu.Content(dropdownmenu.ContentProps{Align: dropdownmenu.AlignStart, Class: "w-48"}) {
+							@dropdownmenu.RadioGroup(dropdownmenu.RadioGroupProps{DefaultValue: model.ID}) {
+								for i, provider := range modelSelectorDemoProviders {
+									if i > 0 {
+										@dropdownmenu.Separator()
+									}
+									@dropdownmenu.Group() {
+										@dropdownmenu.Label() {
+											{ provider.Name }
+										}
+										for _, item := range provider.Models {
+											@dropdownmenu.RadioItem(dropdownmenu.RadioItemProps{Value: item.ID, CloseOnClick: true}) {
+												{ item.Name }
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+					@dropdownmenu.DropdownMenu() {
+						{{ effort := modelSelectorDemoEfforts[1] }}
+						@inputgroup.Button(inputgroup.ButtonProps{
+							Size:       inputgroup.ButtonSizeSm,
+							Variant:    button.VariantOutline,
+							Attributes: utils.MergeAttributes(dropdownmenu.Trigger(ctx), templ.Attributes{"aria-label": "Effort: " + effort.Name}),
+						}) {
+							<span class="text-muted-foreground">Effort</span>
+							{ effort.Name }
+							@icon.ChevronDown()
+						}
+						@dropdownmenu.Content(dropdownmenu.ContentProps{Align: dropdownmenu.AlignStart, Class: "w-36"}) {
+							@dropdownmenu.Group() {
+								@dropdownmenu.Label() {
+									Effort
+								}
+								@dropdownmenu.RadioGroup(dropdownmenu.RadioGroupProps{DefaultValue: effort.ID}) {
+									for _, item := range modelSelectorDemoEfforts {
+										@dropdownmenu.RadioItem(dropdownmenu.RadioItemProps{Value: item.ID, CloseOnClick: true}) {
+											{ item.Name }
+										}
+									}
+								}
+							}
+						}
+					}
+					@inputgroup.Button(inputgroup.ButtonProps{
+						Type:       button.TypeSubmit,
+						Size:       inputgroup.ButtonSizeIconSm,
+						Variant:    button.VariantDefault,
+						Class:      "rounded-full",
+						Disabled:   true,
+						Attributes: templ.Attributes{"aria-label": "Send"},
+					}) {
+						@icon.ArrowUp()
+					}
+				}
+			}
+		</form>
+	</div>
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			const root = document.currentScript.previousElementSibling;
+			const form = root.querySelector("form");
+			const input = form.querySelector("textarea");
+			const attach = form.querySelector('[aria-label="Attach"]');
+			const send = form.querySelector('[aria-label="Send"]');
+
+			function render() {
+				input.defaultValue = input.value;
+				const canSend = !!input.value.trim();
+				attach.disabled = canSend;
+				send.disabled = !canSend;
+				for (const button of [attach, send]) button.toggleAttribute("data-disabled", button.disabled);
+			}
+			// The browser brings a typed text back with the page, but not the state.
+			window.addEventListener("pageshow", () => (input.value = input.defaultValue), { once: true });
+			input.addEventListener("input", render);
+			input.addEventListener("keydown", (e) => {
+				if (e.key !== "Enter" || e.shiftKey) return;
+				e.preventDefault();
+				form.requestSubmit();
+			});
+			form.addEventListener("submit", (e) => {
+				e.preventDefault();
+				if (send.disabled) return;
+				input.value = "";
+				render();
+			});
+
+			// The menus are portaled when they open: listen on the groups themselves.
+			root.querySelectorAll('[data-slot="dropdown-menu-radio-group"]').forEach((group) => {
+				const trigger = root.querySelector(`[data-templ-controls="${group.closest('[role="menu"]').id}"]`);
+				const text = [...trigger.childNodes].findLast((node) => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim());
+				group.addEventListener("dropdownmenu-value-change", (e) => {
+					const name = group.querySelector(`[data-templ-value="${e.detail.value}"]`).lastChild.textContent.trim();
+					text.nodeValue = name;
+					trigger.setAttribute("aria-label", trigger.getAttribute("aria-label").replace(/: .*/, ": " + name));
+				});
+			});
+		})();
+	</script>
+}

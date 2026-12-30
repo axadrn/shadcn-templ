@@ -1,6 +1,7 @@
 package layouts
 
 import (
+	"context"
 	"fmt"
 	"github.com/axadrn/shadcn-templ/v2/components"
 	"github.com/axadrn/shadcn-templ/v2/components/toast"
@@ -99,28 +100,11 @@ templ BaseLayout(title, description string) {
 		// HTMX
 		<script nonce={ templ.GetNonce(ctx) }>
 			document.body.addEventListener('htmx:after:swap', (e) => {
-				// Active link updater: the docs sidebar sits outside the swapped
-				// fragment, so data-active follows the pushed URL here (their
-				// usePathname). The first group matches by prefix like
-				// TOP_LEVEL_SECTIONS, the section groups match exactly.
-				const sidebar = document.querySelector('[data-docs-sidebar-content]');
-				if (sidebar) {
-					const path = location.pathname;
-					sidebar.querySelectorAll('[data-slot="sidebar-group"]').forEach((group, index) => {
-						group.querySelectorAll('[data-slot="sidebar-menu-button"]').forEach((link) => {
-							const href = link.getAttribute('href');
-							const active = index === 0
-								? (href === '/docs' ? path === href : path.startsWith(href))
-								: path === href;
-							link.setAttribute('data-active', String(active));
-						});
-					});
-				}
-
 				// Scroll to top after content swap. The page scrolls on the
 				// body since the docs layout rework, not on #main-content.
-				const target = e.detail.ctx.target;
-				if (target && target.id === 'main-content') {
+				// Back and forward keep the position the browser restored.
+				const { target, request } = e.detail.ctx;
+				if (target && target.id === 'main-content' && !request.headers['HX-History-Restore-Request']) {
 					window.scrollTo({ top: 0, behavior: 'instant' });
 				}
 			});
@@ -129,17 +113,22 @@ templ BaseLayout(title, description string) {
 }
 
 // AppLayout is shadcn's app/(app)/layout.tsx inside the root layout: the
-// group/layout wrapper with the designer gates, plus the moin badge (only
-// here, so the bare preview frames of the (view) routes stay without it). Designer pages
+// group/layout wrapper with the designer gates. Designer pages
 // (data-slot="designer") pin the layout to the viewport, and the navbar's
-// designer actions show via group-has-data-[slot=designer]/layout.
+// designer actions show via group-has-data-[slot=designer]/layout. Only those
+// pages get the group/layout class: nothing matches it elsewhere, and its :has()
+// makes the browser restyle the whole page on every DOM change, about 900 ms
+// each on the code block docs. That stalls the streaming examples.
 templ AppLayout(title, description string) {
 	@BaseLayout(title, description) {
-		// pb-16 sm:pb-20 is room below the page for the moin badge, so it never
-		// covers the last line; a designer page has no badge and no room.
-		<div data-slot="layout" class="group/layout relative z-10 flex min-h-svh flex-col bg-background pb-16 has-data-[slot=designer]:h-svh has-data-[slot=designer]:overflow-hidden has-data-[slot=designer]:pb-0 sm:pb-20">
+		<div data-slot="layout" class={ templ.KV("group/layout", isDesignerPage(ctx)), "relative z-10 flex min-h-svh flex-col bg-background has-data-[slot=designer]:h-svh has-data-[slot=designer]:overflow-hidden" }>
 			{ children... }
 		</div>
-		@modules.MoinBadge()
 	}
+}
+
+// isDesignerPage reports whether the page has a data-slot="designer".
+func isDesignerPage(ctx context.Context) bool {
+	path, _ := ctx.Value(ctxkeys.URLPathValue).(string)
+	return path == "/create" || path == "/typeset"
 }

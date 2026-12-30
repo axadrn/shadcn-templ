@@ -8,6 +8,7 @@
 - [CLI](https://shadcn-templ.com/docs/cli): Command-line tool for installing and managing components.
 - [Installation](https://shadcn-templ.com/docs/installation): Installation and setup guide.
 - [Components](https://shadcn-templ.com/docs/components): Component overview and catalog.
+- [AI Elements](https://shadcn-templ.com/docs/ai-elements): Patterns for agentic interfaces, built from shadcn-templ components.
 - [GitHub](https://github.com/axadrn/shadcn-templ): Source code and issue tracker.
 
 ## Form & Input
@@ -22,6 +23,8 @@
 - [Input Group](https://shadcn-templ.com/docs/components/input-group): An input with leading or trailing addons — icons, text or buttons.
 - [Input OTP](https://shadcn-templ.com/docs/components/input-otp): One-time password input component.
 - [Label](https://shadcn-templ.com/docs/components/label): Form label component.
+- [Native Select](https://shadcn-templ.com/docs/components/native-select): A styled native HTML select element with consistent design system integration.
+- [Questionnaire](https://shadcn-templ.com/docs/components/questionnaire): A multi-step questionnaire with single-choice, multiple-choice, freeform, and skippable questions.
 - [Radio Group](https://shadcn-templ.com/docs/components/radio-group): A set of checkable buttons, known as radio buttons, where no more than one of the buttons can be checked at a time.
 - [Select](https://shadcn-templ.com/docs/components/select): Displays a list of options for the user to pick from, triggered by a button.
 - [Slider](https://shadcn-templ.com/docs/components/slider): Slider input component.
@@ -36,8 +39,10 @@
 - [Breadcrumb](https://shadcn-templ.com/docs/components/breadcrumb): Breadcrumb navigation component.
 - [Button Group](https://shadcn-templ.com/docs/components/button-group): Group related buttons together with shared borders.
 - [Item](https://shadcn-templ.com/docs/components/item): A flexible row for lists — media, title, description and actions.
+- [Navigation Menu](https://shadcn-templ.com/docs/components/navigation-menu): A collection of links for navigating websites.
 - [Pagination](https://shadcn-templ.com/docs/components/pagination): Pagination component for lists and tables.
 - [Resizable](https://shadcn-templ.com/docs/components/resizable): Accessible resizable panel groups and layouts with keyboard support.
+- [Scroll Area](https://shadcn-templ.com/docs/components/scroll-area): Augments native scroll functionality for custom, cross-browser styling.
 - [Separator](https://shadcn-templ.com/docs/components/separator): Visual divider between content sections.
 - [Sidebar](https://shadcn-templ.com/docs/components/sidebar): Collapsible sidebar component for app layouts.
 - [Tabs](https://shadcn-templ.com/docs/components/tabs): Tabbed interface component.
@@ -51,6 +56,7 @@
 - [Drawer](https://shadcn-templ.com/docs/components/drawer): A panel that slides in from the edge of the screen and can be swiped away.
 - [Dropdown Menu](https://shadcn-templ.com/docs/components/dropdown-menu): Displays a menu of actions or options triggered by a button.
 - [Hover Card](https://shadcn-templ.com/docs/components/hover-card): Displays rich content in a card when hovering over a trigger. Uses Popover for the popup.
+- [Menubar](https://shadcn-templ.com/docs/components/menubar): A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.
 - [Popover](https://shadcn-templ.com/docs/components/popover): Floating popover component using the browser popover API and Floating UI positioning.
 - [Sheet](https://shadcn-templ.com/docs/components/sheet): Slide-out panel component (drawer).
 - [Tooltip](https://shadcn-templ.com/docs/components/tooltip): Tooltip component for additional context.
@@ -68,15 +74,46 @@
 ## Display & Media
 
 - [Aspect Ratio](https://shadcn-templ.com/docs/components/aspect-ratio): Container that maintains aspect ratio.
+- [Attachment](https://shadcn-templ.com/docs/components/attachment): Displays a file or image attachment with media, metadata, upload state, and actions.
 - [Avatar](https://shadcn-templ.com/docs/components/avatar): Avatar component for user profiles.
+- [Bubble](https://shadcn-templ.com/docs/components/bubble): Displays conversational content in a message bubble. Supports variants, alignment, grouping, reactions, and collapsible content.
 - [Card](https://shadcn-templ.com/docs/components/card): Card container component.
 - [Carousel](https://shadcn-templ.com/docs/components/carousel): Carousel component with navigation controls.
 - [Chart](https://shadcn-templ.com/docs/components/chart): Beautiful charts. Composable chart elements with a Recharts compatible client renderer.
+- [Code Block](https://shadcn-templ.com/docs/components/code-block): Displays code, terminal output and diffs with an optional header, line numbers and a copy button.
 - [Kbd](https://shadcn-templ.com/docs/components/kbd): Displays a keyboard key or shortcut.
+- [Marker](https://shadcn-templ.com/docs/components/marker): Displays an inline status, system note, bordered row, or labeled separator in a conversation.
+- [Message](https://shadcn-templ.com/docs/components/message): Displays a message in a conversation, with optional avatar, header, footer, and alignment.
+- [Message Scroller](https://shadcn-templ.com/docs/components/message-scroller): A chat scroll container that anchors turns, opens saved transcripts, follows streamed responses, loads history without jumping, and jumps to any message.
 - [Table](https://shadcn-templ.com/docs/components/table): Table component for displaying data.
+- [Trace](https://shadcn-templ.com/docs/components/trace): The building block for reasoning, tool calls, sources and more.
 
 ## Misc
 
 - [Collapsible](https://shadcn-templ.com/docs/components/collapsible): Collapsible container component.
+- [Direction](https://shadcn-templ.com/docs/components/direction): A provider component that sets the text direction for your application.
 - [Icon](https://shadcn-templ.com/docs/components/icon): SVG icon component library.
 
+## AI Elements
+
+- [Chain of Thought](https://shadcn-templ.com/docs/ai-elements/chain-of-thought): Displays a summary that expands into the steps an agent took.
+- [Chat](https://shadcn-templ.com/docs/ai-elements/chat): The thread. Message Scroller keeps your place while the reply streams.
+- [Checkpoint](https://shadcn-templ.com/docs/ai-elements/checkpoint): Marks a point in the conversation you can return to.
+- [Confirmation](https://shadcn-templ.com/docs/ai-elements/confirmation): Asks for approval before a tool runs.
+- [Context](https://shadcn-templ.com/docs/ai-elements/context): How much of the context window the conversation has used.
+- [File Tree](https://shadcn-templ.com/docs/ai-elements/file-tree): The files the agent changed, as a folder tree.
+- [Inline Citation](https://shadcn-templ.com/docs/ai-elements/inline-citation): A source in the sentence that opens on hover.
+- [Message](https://shadcn-templ.com/docs/ai-elements/message): One turn. The person's message, and the agent's reply with its actions.
+- [Model Selector](https://shadcn-templ.com/docs/ai-elements/model-selector): Two menus. One picks the model the agent runs, the other picks how hard it thinks.
+- [Plan](https://shadcn-templ.com/docs/ai-elements/plan): Displays the steps the agent plans to take, and how far it has got.
+- [Prompt Input](https://shadcn-templ.com/docs/ai-elements/prompt-input): A message field with attachments and a send button.
+- [Queue](https://shadcn-templ.com/docs/ai-elements/queue): Displays the agent's todo list, split into what is left and what is done.
+- [Reasoning](https://shadcn-templ.com/docs/ai-elements/reasoning): Displays the agent's thinking as it streams.
+- [Sources](https://shadcn-templ.com/docs/ai-elements/sources): Displays the links the agent used for a reply.
+- [Stack Trace](https://shadcn-templ.com/docs/ai-elements/stack-trace): Displays a failed tool call and its stack frames.
+- [Subagent](https://shadcn-templ.com/docs/ai-elements/subagent): Displays a subagent run, with its tool calls and result.
+- [Suggestion](https://shadcn-templ.com/docs/ai-elements/suggestion): A short prompt you can send to the agent in one click.
+- [Task](https://shadcn-templ.com/docs/ai-elements/task): Displays the steps the agent takes, as it takes them.
+- [Terminal](https://shadcn-templ.com/docs/ai-elements/terminal): Displays a command the agent runs, with its output as it streams.
+- [Test Results](https://shadcn-templ.com/docs/ai-elements/test-results): Displays a test run by the agent, with its suites and failures.
+- [Tool](https://shadcn-templ.com/docs/ai-elements/tool): Displays a tool call the agent makes, from input to output.

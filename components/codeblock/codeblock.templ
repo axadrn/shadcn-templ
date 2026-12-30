@@ -1,0 +1,351 @@
+package codeblock
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"strconv"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type Variant string
+type Size string
+type LineVariant string
+
+const (
+	VariantDefault     Variant = "default"
+	VariantDestructive Variant = "destructive"
+)
+
+const (
+	SizeDefault Size = "default"
+	SizeSm      Size = "sm"
+)
+
+const (
+	LineVariantDefault     LineVariant = "default"
+	LineVariantAdded       LineVariant = "added"
+	LineVariantRemoved     LineVariant = "removed"
+	LineVariantHighlighted LineVariant = "highlighted"
+)
+
+type Props struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+	Variant    Variant
+	Size       Size
+}
+
+type HeaderProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+}
+
+type TitleProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+}
+
+type ActionsProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+}
+
+// CopyButtonProps are the Button props with the text to copy.
+type CopyButtonProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+	Value      string
+	Variant    button.Variant
+	Size       button.Size
+	Disabled   bool
+}
+
+type ContentProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+	Wrap       bool
+	// LineNumbers numbers the lines. Plain text children are split into
+	// lines, other children are the Lines themselves.
+	LineNumbers bool
+	// StartLine is the number of the first line, 1 when it is not set.
+	StartLine int
+}
+
+type LineProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+	Variant    LineVariant
+}
+
+type FooterProps struct {
+	ID         string
+	Class      string
+	Attributes templ.Attributes
+}
+
+func variantClasses(v Variant) string {
+	if v == VariantDestructive {
+		return "cn-code-block-variant-destructive"
+	}
+	return "cn-code-block-variant-default"
+}
+
+func lineVariantClasses(v LineVariant) string {
+	switch v {
+	case LineVariantAdded:
+		return "cn-code-block-line-variant-added"
+	case LineVariantRemoved:
+		return "cn-code-block-line-variant-removed"
+	case LineVariantHighlighted:
+		return "cn-code-block-line-variant-highlighted"
+	default:
+		return "cn-code-block-line-variant-default"
+	}
+}
+
+templ CodeBlock(props ...Props) {
+	{{ var p Props }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	if p.Variant == "" {
+		{{ p.Variant = VariantDefault }}
+	}
+	if p.Size == "" {
+		{{ p.Size = SizeDefault }}
+	}
+	<div
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="code-block"
+		data-variant={ string(p.Variant) }
+		data-size={ string(p.Size) }
+		class={ utils.CN("cn-code-block group/code-block relative flex w-full min-w-0 flex-col overflow-hidden", variantClasses(p.Variant), p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</div>
+}
+
+templ Header(props ...HeaderProps) {
+	{{ var p HeaderProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<div
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="code-block-header"
+		class={ utils.CN("cn-code-block-header flex min-w-0 shrink-0 items-center *:has-[>[data-slot=code-block-title]]:min-w-0", p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</div>
+}
+
+templ Title(props ...TitleProps) {
+	{{ var p TitleProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<div
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="code-block-title"
+		class={ utils.CN("cn-code-block-title min-w-0 truncate [&_svg]:pointer-events-none [&_svg]:inline-block [&_svg]:align-middle", p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</div>
+}
+
+templ Actions(props ...ActionsProps) {
+	{{ var p ActionsProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<div
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="code-block-actions"
+		class={ utils.CN("cn-code-block-actions ms-auto flex shrink-0 items-center [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 [[data-slot=code-block]>&]:pointer-coarse:opacity-100", p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</div>
+}
+
+// CopyButton copies Value. The template holds the icon codeblock.js shows for
+// the two seconds after a copy.
+templ CopyButton(props ...CopyButtonProps) {
+	{{ var p CopyButtonProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	if p.Variant == "" {
+		{{ p.Variant = button.VariantGhost }}
+	}
+	if p.Size == "" {
+		{{ p.Size = button.SizeIconXs }}
+	}
+	@button.Button(button.Props{
+		ID:         p.ID,
+		Variant:    p.Variant,
+		Size:       p.Size,
+		Disabled:   p.Disabled,
+		Class:      utils.CN("cn-code-block-copy-button", p.Class),
+		Attributes: copyButtonAttributes(p),
+	}) {
+		@icon.Copy()
+		<template>
+			@icon.Check()
+		</template>
+	}
+	<span aria-live="polite" class="sr-only"></span>
+}
+
+func copyButtonAttributes(p CopyButtonProps) templ.Attributes {
+	attrs := templ.Attributes{
+		"data-slot":        "code-block-copy-button",
+		"data-templ-value": p.Value,
+		"aria-label":       "Copy",
+	}
+	for name, value := range p.Attributes {
+		attrs[name] = value
+	}
+	return attrs
+}
+
+// Content is the scrollable code. With LineNumbers, plain text children
+// become one Line per line of text, like a string child in shadcn's
+// CodeBlockContent.
+func Content(props ...ContentProps) templ.Component {
+	var p ContentProps
+	if len(props) > 0 {
+		p = props[0]
+	}
+	if p.StartLine == 0 {
+		p.StartLine = 1
+	}
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		children := templ.GetChildren(ctx)
+		ctx = templ.ClearChildren(ctx)
+		if p.LineNumbers {
+			html, err := renderHTML(ctx, children)
+			if err != nil {
+				return err
+			}
+			children = templ.Raw(html)
+			// Escaped text has no tag, so this is a string.
+			if !strings.Contains(html, "<") {
+				children = textLines(strings.Split(strings.TrimSuffix(html, "\n"), "\n"))
+			}
+		}
+		return content(p).Render(templ.WithChildren(ctx, children), w)
+	})
+}
+
+templ content(p ContentProps) {
+	<pre
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="code-block-content"
+		if p.Wrap {
+			data-wrap="true"
+		}
+		if p.LineNumbers {
+			data-numbered="true"
+		}
+		dir="ltr"
+		if _, ok := p.Attributes["tabindex"]; !ok {
+			tabindex="0"
+		}
+		style={ "counter-reset: line " + strconv.Itoa(p.StartLine-1) }
+		class={ utils.CN("cn-code-block-content min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto text-start font-mono outline-none data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap", p.Class) }
+		{ p.Attributes... }
+	><code data-slot="code-block-code" class="cn-code-block-code grid min-h-lh min-w-max content-start in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0">{ children... }</code></pre>
+}
+
+templ textLines(lines []string) {
+	for _, line := range lines {
+		@Line() {
+			@templ.Raw(line)
+		}
+	}
+}
+
+// Line is one line of code. An empty line holds a newline so copying a
+// selection keeps blank lines.
+func Line(props ...LineProps) templ.Component {
+	var p LineProps
+	if len(props) > 0 {
+		p = props[0]
+	}
+	if p.Variant == "" {
+		p.Variant = LineVariantDefault
+	}
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		html, err := renderHTML(templ.ClearChildren(ctx), templ.GetChildren(ctx))
+		if err != nil {
+			return err
+		}
+		if html == "" {
+			html = "\n"
+		}
+		return line(p).Render(templ.WithChildren(ctx, templ.Raw(html)), w)
+	})
+}
+
+templ line(p LineProps) {
+	<span
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="code-block-line"
+		data-variant={ string(p.Variant) }
+		class={ utils.CN("cn-code-block-line relative block min-h-lh after:absolute after:top-0 after:select-none in-data-numbered:col-span-2 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:[counter-increment:line] in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']", lineVariantClasses(p.Variant), p.Class) }
+		{ p.Attributes... }
+	><span data-slot="code-block-line-content" class="min-w-0">{ children... }</span></span>
+}
+
+templ Footer(props ...FooterProps) {
+	{{ var p FooterProps }}
+	if len(props) > 0 {
+		{{ p = props[0] }}
+	}
+	<div
+		if p.ID != "" {
+			id={ p.ID }
+		}
+		data-slot="code-block-footer"
+		class={ utils.CN("cn-code-block-footer flex min-w-0 shrink-0 items-center", p.Class) }
+		{ p.Attributes... }
+	>
+		{ children... }
+	</div>
+}
+
+func renderHTML(ctx context.Context, c templ.Component) (string, error) {
+	var b bytes.Buffer
+	if err := c.Render(ctx, &b); err != nil {
+		return "", err
+	}
+	return b.String(), nil
+}

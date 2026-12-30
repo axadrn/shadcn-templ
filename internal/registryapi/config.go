@@ -149,10 +149,11 @@ type DesignSystemConfig struct {
 	Radius      string
 }
 
-// DefaultConfig is the DEFAULT_CONFIG pendant.
+// DefaultConfig is the DEFAULT_CONFIG pendant, the design /create starts
+// with. The CLI's init has its own default (nova), like shadcn's.
 var DefaultConfig = DesignSystemConfig{
 	Base:        "base",
-	Style:       "nova",
+	Style:       "rhea",
 	BaseColor:   "neutral",
 	Theme:       "neutral",
 	ChartColor:  "neutral",
@@ -163,6 +164,21 @@ var DefaultConfig = DesignSystemConfig{
 	MenuColor:   "default",
 	Radius:      "default",
 }
+
+// DefaultPresetCode is the DEFAULT_PRESET_CODE pendant
+// (lib/search-params.ts): DefaultConfig as a preset code.
+var DefaultPresetCode = preset.EncodePreset(preset.Config{
+	Style:       DefaultConfig.Style,
+	BaseColor:   DefaultConfig.BaseColor,
+	Theme:       DefaultConfig.Theme,
+	ChartColor:  DefaultConfig.ChartColor,
+	IconLibrary: DefaultConfig.IconLibrary,
+	Font:        DefaultConfig.Font,
+	FontHeading: DefaultConfig.FontHeading,
+	MenuAccent:  DefaultConfig.MenuAccent,
+	MenuColor:   DefaultConfig.MenuColor,
+	Radius:      DefaultConfig.Radius,
+})
 
 func themeNames() []string {
 	all := Themes()

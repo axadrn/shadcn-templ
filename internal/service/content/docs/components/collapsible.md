@@ -101,7 +101,7 @@ Use a trigger button to reveal additional settings.
 
 ## File Tree
 
-Use nested collapsibles to build a file tree.
+Use nested collapsibles to build a file tree. In a conversation, this is the [File Tree](/docs/ai-elements/file-tree) pattern.
 
 <ComponentPreview name="collapsible-file-tree" previewClassName="h-[36rem]" />
 

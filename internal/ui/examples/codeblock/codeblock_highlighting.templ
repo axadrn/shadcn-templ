@@ -1,0 +1,32 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+)
+
+const codeBlockHighlightingCode = `{
+  "location": "San Francisco",
+  "temperature": 18,
+  "unit": "celsius",
+  "conditions": ["fog", "wind"]
+}`
+
+templ CodeBlockHighlighting() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					getWeather output
+				}
+			}
+			@codeblock.Content() {
+				for _, line := range modules.HighlightCode(ctx, codeBlockHighlightingCode, "json") {
+					@codeblock.Line() {
+						@templ.Raw(line)
+					}
+				}
+			}
+		}
+	</div>
+}

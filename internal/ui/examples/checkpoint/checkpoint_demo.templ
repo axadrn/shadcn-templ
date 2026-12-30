@@ -1,0 +1,101 @@
+package checkpoint
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/marker"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+)
+
+type checkpointDemoCheckpoint struct{ Label string }
+
+var checkpointDemoChat = ai.CreateChat().
+	User("Rename the button component to action.").
+	Assistant(func(w *ai.Writer) {
+		w.Text("Renamed Button to Action in ui/button/button.templ.")
+		w.Data("checkpoint", checkpointDemoCheckpoint{"Button renamed"}, ai.DataOptions{ID: "rename"})
+	}).
+	User("Update the docs to match.").
+	Assistant(func(w *ai.Writer) {
+		w.Text("Updated the Button page to say Action.")
+	})
+
+const checkpointDemoRestore = "restore "
+
+templ CheckpointDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "checkpoint-demo",
+		Initial: ai.State{Messages: checkpointDemoChat.Get(), Status: ai.StatusReady},
+		View:    checkpointDemoView,
+		Update:  checkpointDemoUpdate,
+	})
+}
+
+func checkpointDemoUpdate(s ai.State, action string) []ai.Step[ai.State] {
+	if id, ok := strings.CutPrefix(action, checkpointDemoRestore); ok {
+		index := slices.IndexFunc(s.Messages, func(m ai.Message) bool { return m.ID == id })
+		s.Messages = s.Messages[:index+1]
+		return []ai.Step[ai.State]{{State: s}}
+	}
+	return checkpointDemoChat.Send(s, *checkpointDemoChat.Next(s.Messages), 20)
+}
+
+templ checkpointDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						<p>{ ai.MessageText(m) }</p>
+					}
+				}
+			}
+			for _, part := range m.Parts {
+				if checkpoint, ok := part.Data.(checkpointDemoCheckpoint); ok {
+					@marker.Marker(marker.Props{Variant: marker.VariantSeparator, Attributes: ai.Key(m.ID + "-checkpoint")}) {
+						@marker.Content(marker.ContentProps{Class: "inline-flex items-center gap-2"}) {
+							// A text would add a space before the button.
+							@templ.Raw(templ.EscapeString(checkpoint.Label))
+							if i < len(s.Messages)-1 {
+								@button.Button(button.Props{
+									Size:    button.SizeXs,
+									Variant: button.VariantOutline,
+									Attributes: templ.Attributes{
+										"aria-label":        "Restore to " + checkpoint.Label,
+										"data-templ-action": checkpointDemoRestore + m.ID,
+									},
+								}) {
+									Restore
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() && checkpointDemoChat.Next(s.Messages) != nil {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("continue"),
+			}) {
+				Continue
+			}
+		}
+	</div>
+}

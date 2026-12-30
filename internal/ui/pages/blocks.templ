@@ -80,7 +80,6 @@ const blocksDescription = "Clean, modern building blocks. Copy and paste into yo
 
 templ Blocks(category string) {
 	@layouts.AppLayout(blocksTitle, blocksDescription) {
-		@modules.AnnouncementBar()
 		@modules.Navbar()
 		<section class="border-grid">
 			<div class="container-wrapper">
@@ -112,7 +111,7 @@ templ Blocks(category string) {
 				</div>
 			</div>
 		</section>
-		<div id="blocks-page">
+		<div id="blocks-page" hx-history-elt>
 			<div id="blocks" class="container-wrapper scroll-mt-24">
 				<div class="container mx-auto flex items-center justify-between gap-4 px-4 py-4">
 					<div class="relative overflow-hidden">

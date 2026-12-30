@@ -1,0 +1,78 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/badge"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ TraceSteps() {
+	<div class="w-full max-w-sm">
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: trace.StatusRunning}) {
+					@trace.Title() {
+						Looking into the slow deploy
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					@trace.Collapsible() {
+						@trace.CollapsibleTrigger() {
+							@trace.Line() {
+								@trace.Icon() {
+									@icon.Search()
+								}
+								@trace.Title() {
+									Searched for the checkout build log
+								}
+							}
+						}
+						@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "flex flex-wrap gap-1.5"}) {
+							@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+								templ.guide
+							}
+							@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+								github.com
+							}
+						}
+					}
+					<a href="#steps">
+						@trace.Line() {
+							@trace.Icon() {
+								@icon.FileText()
+							}
+							@trace.Title() {
+								Read the last twelve deploys
+							}
+							@trace.Icon() {
+								@icon.ChevronRight()
+							}
+						}
+					</a>
+					@trace.Collapsible() {
+						@trace.CollapsibleTrigger() {
+							@trace.Line(trace.LineProps{Status: trace.StatusRunning}) {
+								@trace.Icon() {
+									@icon.Search()
+								}
+								@trace.Title() {
+									Searching for the cache key
+								}
+							}
+						}
+						@trace.CollapsibleContent() {
+							@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+								@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+									{ "cache key image optimization" }
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	</div>
+}

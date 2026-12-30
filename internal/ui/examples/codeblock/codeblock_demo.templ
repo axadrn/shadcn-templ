@@ -1,0 +1,85 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+const codeBlockDemoCode = `import "github.com/a-h/templ"
+
+func Chat(w http.ResponseWriter, r *http.Request) {
+	messages := readMessages(r)
+
+	stream := llm.Stream(r.Context(), llm.Request{
+		Model:    "claude-sonnet-4.5",
+		System:   "You are a helpful assistant. Answer in one short paragraph.",
+		Messages: messages,
+	})
+
+	templ.Handler(answer(stream), templ.WithStreaming()).ServeHTTP(w, r)
+}`
+
+// The title is Raw because templ writes a space between an icon and plain
+// text.
+templ CodeBlockDemo() {
+	<div class="w-full max-w-lg">
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					@icon.FileCode()
+					@templ.Raw("handlers/chat.go")
+				}
+				@codeblock.Actions() {
+					@button.Button(button.Props{
+						Variant:    button.VariantGhost,
+						Size:       button.SizeIconXs,
+						Class:      "aria-pressed:text-foreground",
+						Attributes: templ.Attributes{"aria-label": "Wrap lines", "aria-pressed": "false"},
+					}) {
+						@icon.TextWrap()
+					}
+					@button.Button(button.Props{
+						Variant:    button.VariantGhost,
+						Size:       button.SizeIconXs,
+						Attributes: templ.Attributes{"aria-label": "Download"},
+					}) {
+						@icon.Download()
+					}
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockDemoCode})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+				for i, line := range modules.HighlightCode(ctx, codeBlockDemoCode, "go") {
+					@codeblock.Line(codeblock.LineProps{Variant: utils.IfElse(i >= 5 && i <= 9, codeblock.LineVariantHighlighted, codeblock.LineVariantDefault)}) {
+						@templ.Raw(line)
+					}
+				}
+			}
+		}
+	</div>
+	<script nonce={ templ.GetNonce(ctx) }>
+		// The wrap state and the download, the first two actions.
+		(() => {
+			const root = document.currentScript.previousElementSibling;
+			const [wrap, download] = root.querySelector('[data-slot="code-block-actions"]').children;
+			const content = root.querySelector('[data-slot="code-block-content"]');
+			wrap.addEventListener("click", () => {
+				const on = !content.hasAttribute("data-wrap");
+				if (on) content.setAttribute("data-wrap", "true");
+				else content.removeAttribute("data-wrap");
+				wrap.setAttribute("aria-pressed", String(on));
+			});
+			download.addEventListener("click", () => {
+				const url = URL.createObjectURL(new Blob([{{ codeBlockDemoCode }}], { type: "text/plain" }));
+				const link = document.createElement("a");
+				link.href = url;
+				link.download = "chat.go";
+				link.click();
+				URL.revokeObjectURL(url);
+			});
+		})();
+	</script>
+}

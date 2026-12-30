@@ -31,7 +31,6 @@ templ IndexPage() {
 	// cascade and they leak back in (visibly: a band under the card footers).
 	{{ cardsHTML, cardsErr := modules.InlinedStyleHTML(ctx, CardsDemo(), "base-rhea") }}
 	@layouts.AppLayout(indexTitle, indexDescription) {
-		@modules.AnnouncementBar()
 		@modules.Navbar()
 		// app/(app)/layout.tsx's <main> plus page.tsx's root div.
 		<main class="flex min-h-0 flex-1 flex-col">
@@ -43,8 +42,8 @@ templ IndexPage() {
 						<div class="container flex flex-col items-center gap-2 px-6 py-8 text-center md:py-16 lg:py-20 xl:gap-4">
 							// Announcement: their badge links to the newest
 							// changelog entry, so ours names ours.
-							@badge.Badge(badge.Props{Variant: badge.VariantSecondary, Class: "bg-muted", Href: "/docs/changelog/2026-08-templui-2-0"}) {
-								shadcn-templ 2.0 is now available
+							@badge.Badge(badge.Props{Variant: badge.VariantSecondary, Class: "bg-muted", Href: "/docs/changelog/2026-12-ai-elements"}) {
+								Trace, Code Block and AI Elements
 								@icon.ArrowRight()
 							}
 							// PageHeaderHeading with the page's max-w-4xl.

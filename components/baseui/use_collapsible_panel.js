@@ -111,6 +111,9 @@
     // Measured as soon as the close is requested, before the ending style
     // applies, so an interrupted open closes from its current size.
     setDimensions(panel, prefix, getDimensions(panel));
+    // Compute that size now: the ending style comes in the next frame, before
+    // the browser would, and nothing transitions from auto.
+    void panel.offsetHeight;
   }
 
   window.templ = window.templ || {};

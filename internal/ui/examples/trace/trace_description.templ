@@ -1,0 +1,44 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ TraceDescription() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Line() {
+			@trace.Icon() {
+				@icon.FilePen()
+			}
+			@trace.Title() {
+				Edited components/settings/notification_preferences_form.templ
+			}
+			@trace.Description(trace.DescriptionProps{Class: "font-mono"}) {
+				+48 −12
+			}
+		}
+		@trace.Line() {
+			@trace.Icon() {
+				@icon.Terminal()
+			}
+			@trace.Title() {
+				Ran pnpm test
+			}
+			@trace.Description() {
+				14s
+			}
+		}
+		@trace.Line() {
+			@trace.Icon() {
+				@icon.Search()
+			}
+			@trace.Title() {
+				Searched for Flusher
+			}
+			@trace.Description() {
+				8 results
+			}
+		}
+	}
+}

@@ -1,0 +1,65 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/dialog"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+type traceDialogResult struct {
+	Title string
+	URL   string
+}
+
+var traceDialogResults = []traceDialogResult{
+	{Title: "Caching build outputs", URL: "https://pkg.go.dev/cmd/go#hdr-Build_and_test_caching"},
+	{Title: "Image optimization reference", URL: "https://docs.docker.com/build/cache/optimize/"},
+	{Title: "Deploy hooks and cache keys", URL: "https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching"},
+}
+
+templ TraceDialog() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@dialog.Dialog() {
+			<button { dialog.Trigger(ctx)... }>
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.Globe()
+					}
+					@trace.Title() {
+						Searched the web for cache keys
+					}
+					@trace.Icon() {
+						@icon.ChevronRight()
+					}
+				}
+			</button>
+			@dialog.Content() {
+				@dialog.Header() {
+					@dialog.Title() {
+						Searched the web for cache keys
+					}
+					@dialog.Description() {
+						Three results were used in the response.
+					}
+				}
+				@trace.Trace() {
+					for _, result := range traceDialogResults {
+						<a href={ templ.SafeURL(result.URL) } target="_blank" rel="noreferrer">
+							@trace.Line() {
+								@trace.Icon() {
+									@icon.Globe()
+								}
+								@trace.Title() {
+									{ result.Title }<span class="sr-only">{ " (opens in a new tab)" }</span>
+								}
+								@trace.Icon() {
+									@icon.ArrowUpRight()
+								}
+							}
+						</a>
+					}
+				}
+			}
+		}
+	}
+}

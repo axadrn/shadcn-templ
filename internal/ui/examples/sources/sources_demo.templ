@@ -1,0 +1,117 @@
+package sources
+
+import (
+	"slices"
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+)
+
+var sourcesDemoChat = ai.CreateChat().
+	User("How do I start an Astro project with pnpm?").
+	Assistant(func(w *ai.Writer) {
+		w.Text("Run pnpm create astro@latest and follow the prompts. It scaffolds the project and installs the dependencies.")
+		w.SourceURL("https://docs.astro.build/en/install-and-setup/", "Install Astro | docs.astro.build")
+		w.SourceURL("https://www.npmjs.com/package/create-astro", "create-astro | npmjs.com")
+		w.SourceURL("https://docs.astro.build/en/install-and-setup/", "Install Astro | docs.astro.build")
+		w.SourceURL("https://pnpm.io/cli/create", "pnpm create | pnpm.io")
+	})
+
+templ SourcesDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "sources-demo",
+		Initial: ai.State{Messages: sourcesDemoChat.Get(), Status: ai.StatusReady},
+		View:    sourcesDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return sourcesDemoChat.Send(ai.State{}, sourcesDemoChat.Get(1)[0], 20)
+		},
+	})
+}
+
+// sourcesDemoOf returns the sources of a message, each link once.
+func sourcesDemoOf(m ai.Message) []ai.Part {
+	var sources []ai.Part
+	for _, part := range m.Parts {
+		if part.Type == "source-url" && !slices.ContainsFunc(sources, func(p ai.Part) bool { return p.URL == part.URL }) {
+			sources = append(sources, part)
+		}
+	}
+	return sources
+}
+
+templ sourcesDemoList(sources []ai.Part) {
+	@trace.Trace() {
+		@trace.Collapsible(trace.CollapsibleProps{ID: "sources-demo-sources", DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.Globe()
+					}
+					@trace.Title() {
+						Used { strconv.Itoa(len(sources)) } sources
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@trace.Trace() {
+					for _, source := range sources {
+						<a href={ templ.SafeURL(source.URL) } target="_blank" rel="noreferrer" { ai.Key(source.URL)... }>
+							@trace.Line() {
+								@trace.Title() {
+									{ source.Title }<span class="sr-only">{ " (opens in a new tab)" }</span>
+								}
+								@trace.Icon() {
+									@icon.ArrowUpRight()
+								}
+							}
+						</a>
+					}
+				}
+			}
+		}
+	}
+}
+
+templ sourcesDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for _, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+						if sources := sourcesDemoOf(m); len(sources) > 0 {
+							@sourcesDemoList(sources)
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

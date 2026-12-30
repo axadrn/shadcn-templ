@@ -1,0 +1,44 @@
+package subagent
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ SubagentBasic() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.CircleCheck()
+					}
+					@trace.Title() {
+						Ran the research agent
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true, Class: "flex flex-col gap-3"}) {
+				@trace.Trace() {
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.CircleCheck()
+						}
+						@trace.Title() {
+							Ran grep -rn cacheKey scripts
+						}
+					}
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.CircleCheck()
+						}
+						@trace.Title() {
+							Ran sed -n 13,15p scripts/optimize_images.go
+						}
+					}
+				}
+				<p>The cache is keyed on the commit SHA.</p>
+			}
+		}
+	}
+}

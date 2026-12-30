@@ -100,7 +100,7 @@ Add the `shimmer` utility class to `marker.Content` for an animated streaming-te
 
 ## Separator
 
-Use the separator variant for labeled dividers, such as dates or section breaks, in a conversation.
+Use the separator variant for labeled dividers, such as dates or section breaks, in a conversation. A [Checkpoint](/docs/ai-elements/checkpoint) is a separator with a button that restores the thread to that point.
 
 <ComponentPreview styleName="base-rhea" name="marker-separator" previewClassName="h-auto theme-blue" />
 

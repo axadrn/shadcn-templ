@@ -1,4 +1,4 @@
-// Usage: node compare.mjs <chromium|webkit> <example...|all|family:<prefix>> [--quiet] [--jobs=N]
+// Usage: node compare.mjs <chromium|webkit> <example...|all|family:<prefix>> [--quiet] [--jobs=N] [--viewport=390x844] [--dark] [--touch]
 // Opens each example on the shadcn reference (SHADCN_URL) and on our preview
 // (TEMPL_URL)
 // at the same viewport and compares, for the initial render and after every
@@ -15,6 +15,10 @@ const args = process.argv.slice(2);
 const engine = args[0] || "chromium";
 const quiet = args.includes("--quiet");
 const jobs = Number((args.find((a) => a.startsWith("--jobs=")) || "--jobs=1").slice(7));
+const viewport = (args.find((a) => a.startsWith("--viewport=")) || "--viewport=1280x900").slice(11).split("x").map(Number);
+const dark = args.includes("--dark");
+const touch = args.includes("--touch");
+const variant = (viewport[0] === 1280 ? "" : `-${viewport[0]}`) + (dark ? "-dark" : "");
 const targets = args.slice(1).filter((a) => !a.startsWith("--"));
 const SHADCN = (process.env.SHADCN_URL || "http://localhost:3100") + "/examples/base/";
 const TEMPL = (process.env.TEMPL_URL || "http://localhost:8090") + "/preview/";
@@ -156,7 +160,7 @@ async function compareExample(name) {
   const steps = [null, ...scenarioOf(name)];
   const pages = [];
   for (const base of [SHADCN, TEMPL]) {
-    const p = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+    const p = await browser.newPage({ viewport: { width: viewport[0], height: viewport[1] }, reducedMotion: "reduce", colorScheme: dark ? "dark" : "light", hasTouch: touch, isMobile: touch });
     // Everything the browser reports as broken while the example loads and
     // runs its steps: script errors, console errors, failed requests.
     p._templErrors = [];
@@ -169,14 +173,14 @@ async function compareExample(name) {
     // The pointer starts at 0,0, over whatever an example renders first:
     // whether that counts as a hover depends on when each app attaches its
     // listeners. Park it in the empty corner.
-    await p.mouse.move(1279, 899);
+    await p.mouse.move(viewport[0] - 1, viewport[1] - 1);
     // A dev server that is restarting after an edit refuses the connection or
     // answers 502: wait for it (up to 5 minutes) instead of comparing nothing.
     for (let tries = 0; tries < 100; tries++) {
       const res = await p.goto(base + name, { waitUntil: "commit", timeout: 60000 }).catch(() => null);
       // Chromium resets the pointer on a navigation and sends a mouseover at
       // 0,0 with the first layout: park it again before that.
-      await p.mouse.move(1279, 899).catch(() => {});
+      await p.mouse.move(viewport[0] - 1, viewport[1] - 1).catch(() => {});
       await p.waitForLoadState("load", { timeout: 60000 }).catch(() => {});
       if (res && res.status() !== 502 && res.status() !== 503) break;
       await p.waitForTimeout(3000);
@@ -196,7 +200,7 @@ async function compareExample(name) {
     const [focusA, focusB] = await Promise.all(pages.map((p) => p.evaluate(focusOf)));
     const [lockA, lockB] = await Promise.all(pages.map((p) => p.evaluate(scrollLocked)));
     const [shotA, shotB] = await Promise.all(pages.map((p) => p.screenshot()));
-    const pixels = pixelDiff(shotA, shotB, `${here}out/${engine}/${name}-${i}`);
+    const pixels = pixelDiff(shotA, shotB, `${here}out/${engine}/${name}${variant}-${i}`);
     const checks = [
       ["dom", firstDiff(domA, domB)],
       ["focus", focusA === focusB ? null : `shadcn=${focusA} templ=${focusB}`],
