@@ -1,6 +1,8 @@
 package pages
 
 import (
+	"strings"
+
 	"github.com/axadrn/shadcn-templ/v2/internal/ui/examples"
 	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
 	"github.com/axadrn/shadcn-templ/v2/utils"
@@ -14,6 +16,9 @@ templ CreatePreview(item string) {
 }
 
 templ createPreviewContent(item string) {
+	// design-system-provider.tsx renders nothing until the design is applied,
+	// so no other style shows first. create-preview.js removes it.
+	<style data-templ-create-pending>body { visibility: hidden; }</style>
 	<link rel="stylesheet" href={ utils.ScriptURL("/assets/css/create-fonts.css") }/>
 	<script defer nonce={ templ.GetNonce(ctx) } src={ utils.ScriptURL("/assets/js/preset.js") }></script>
 	<script defer nonce={ templ.GetNonce(ctx) } src={ utils.ScriptURL("/assets/js/create-config.js") }></script>
@@ -35,26 +40,29 @@ templ createPreviewContent(item string) {
 		// namespaces like shadcn's registry vs ExamplesIndex; chart-example
 		// exists in both, the registry item wins here.
 		case item == "chart-example":
-			@createRegistryItemPreview(examples.Registry["chart-example-page"].Component)
+			@createRegistryItemPreview(item, examples.Registry["chart-example-page"].Component)
 		default:
 			if entry, ok := examples.Registry[item]; ok {
-				@createRegistryItemPreview(entry.Component)
+				@createRegistryItemPreview(item, entry.Component)
 			} else {
 				@createPreview02Grid()
 			}
 	}
 }
 
-// createRegistryItemPreview renders a registry demo in the preview shell.
-// shadcn's preview route renders the item bare in <div class="relative
-// bg-background"> because their example items bring their own full-page
-// ExampleWrapper; our docs demos do not, so they get a centered flex
+// createRegistryItemPreview renders a registry item in the preview shell. Like
+// shadcn's preview route it renders demo and the *-example items bare, they bring
+// their own full-page wrapper. The docs demos do not, so they get a centered
 // container like the docs showcase rendering.
-templ createRegistryItemPreview(demo templ.Component) {
+templ createRegistryItemPreview(item string, demo templ.Component) {
 	<div class="relative bg-background">
-		<div class="flex min-h-svh w-full items-center justify-center p-6">
+		if item == "demo" || strings.HasSuffix(item, "-example") {
 			@demo
-		</div>
+		} else {
+			<div class="flex min-h-svh w-full items-center justify-center p-6">
+				@demo
+			</div>
+		}
 	</div>
 }
 

@@ -12228,7 +12228,7 @@ func cardNotificationSettings() templ.Component {
 
 // The preview (item "02") wall cards, ports of
 // registry/bases/base/blocks/preview/cards. The style and font names in the
-// style overview and typography specimen are the defaults (Nova, Geist);
+// style overview and typography specimen are the defaults (Rhea, Inter);
 // shadcn derives them from the live search params in React.
 
 var styleOverviewVariables = []string{
@@ -12287,7 +12287,7 @@ func cardStyleOverview() templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 260, "<div class=\"flex flex-col gap-1\"><div data-style-overview-title class=\"cn-font-heading text-2xl font-medium style-lyra:text-lg style-mira:text-lg style-sera:text-lg style-sera:font-semibold style-sera:tracking-wide style-sera:uppercase\">Nova - Geist</div><div class=\"line-clamp-2 text-base text-muted-foreground style-lyra:text-sm style-mira:text-sm style-sera:text-sm style-sera:leading-relaxed\">Designers love packing quirky glyphs into test phrases. This is a preview of the typography styles.</div></div><div class=\"grid grid-cols-6 gap-3\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 260, "<div class=\"flex flex-col gap-1\"><div data-style-overview-title class=\"cn-font-heading text-2xl font-medium style-lyra:text-lg style-mira:text-lg style-sera:text-lg style-sera:font-semibold style-sera:tracking-wide style-sera:uppercase\">Rhea - Inter</div><div class=\"line-clamp-2 text-base text-muted-foreground style-lyra:text-sm style-mira:text-sm style-sera:text-sm style-sera:leading-relaxed\">Designers love packing quirky glyphs into test phrases. This is a preview of the typography styles.</div></div><div class=\"grid grid-cols-6 gap-3\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -12401,7 +12401,7 @@ func cardTypographySpecimen() templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 267, "<div data-typography-specimen-title class=\"text-xs font-medium text-muted-foreground uppercase\">Inherit - Geist</div><p class=\"cn-font-heading text-2xl font-medium style-sera:text-lg style-sera:font-semibold style-sera:tracking-wider style-sera:uppercase\">Designing with rhythm and hierarchy.</p><p class=\"text-sm leading-relaxed text-muted-foreground\">A strong body style keeps long-form content readable and balances the visual weight of headings.</p><p class=\"text-sm leading-relaxed text-muted-foreground\">Thoughtful spacing and cadence help paragraphs scan quickly without feeling dense.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 267, "<div data-typography-specimen-title class=\"text-xs font-medium text-muted-foreground uppercase\">Inherit - Inter</div><p class=\"cn-font-heading text-2xl font-medium style-sera:text-lg style-sera:font-semibold style-sera:tracking-wider style-sera:uppercase\">Designing with rhythm and hierarchy.</p><p class=\"text-sm leading-relaxed text-muted-foreground\">A strong body style keeps long-form content readable and balances the visual weight of headings.</p><p class=\"text-sm leading-relaxed text-muted-foreground\">Thoughtful spacing and cadence help paragraphs scan quickly without feeling dense.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

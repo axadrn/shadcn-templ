@@ -458,21 +458,23 @@
   // PickerContent positioning: desktop side="right" align="start"
   // sideOffset=20 on the trigger (main menu alignOffset=-8); mobile anchors
   // the popup above the customizer card, centered (side="top" align="center").
+  // pad is the Positioner's default collisionPadding.
   function positionPopup(param, trigger, content) {
-    content.style.setProperty("--available-width", window.innerWidth + "px");
+    var pad = 5;
+    var aboveCard = isMobileViewport() && param !== "mainmenu";
+    var a = aboveCard ? (customizerCard() || trigger).getBoundingClientRect() : null;
+    content.style.setProperty("--available-width", window.innerWidth - 2 * pad + "px");
     content.style.setProperty(
       "--available-height",
-      Math.max(0, window.innerHeight - 16) + "px"
+      Math.max(0, aboveCard ? a.top - 20 - pad : window.innerHeight - 2 * pad) + "px"
     );
     content.style.setProperty("--transform-origin", "top left");
     var rect = content.getBoundingClientRect();
 
-    if (isMobileViewport() && param !== "mainmenu") {
-      var anchor = customizerCard() || trigger;
-      var a = anchor.getBoundingClientRect();
+    if (aboveCard) {
       var mLeft = a.left + a.width / 2 - rect.width / 2;
-      mLeft = Math.min(Math.max(8, mLeft), Math.max(8, window.innerWidth - rect.width - 8));
-      var mTop = Math.max(8, a.top - 20 - rect.height);
+      mLeft = Math.min(Math.max(pad, mLeft), Math.max(pad, window.innerWidth - rect.width - pad));
+      var mTop = Math.max(pad, a.top - 20 - rect.height);
       content.style.left = mLeft + "px";
       content.style.top = mTop + "px";
       return;
@@ -480,12 +482,19 @@
 
     var t = trigger.getBoundingClientRect();
     var left = t.right + 20;
-    if (left + rect.width > window.innerWidth - 8) {
-      left = Math.max(8, t.left - 20 - rect.width);
+    if (left + rect.width > window.innerWidth - pad) {
+      left = Math.max(pad, t.left - 20 - rect.width);
     }
-    var top = t.top + (param === "mainmenu" ? -8 : 0);
-    top = Math.min(top, window.innerHeight - rect.height - 8);
-    top = Math.max(8, top);
+    var alignOffset = param === "mainmenu" ? -8 : 0;
+    var top = t.top + alignOffset;
+    var over = top + rect.height - (window.innerHeight - pad);
+    if (over > 0) {
+      // Like Base UI, align with the trigger's end when more of the popup fits.
+      var end = t.bottom - alignOffset - rect.height;
+      if (pad - end < over) top = end;
+    }
+    top = Math.min(top, window.innerHeight - rect.height - pad);
+    top = Math.max(pad, top);
     content.style.left = left + "px";
     content.style.top = top + "px";
   }

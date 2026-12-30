@@ -33,6 +33,9 @@
   // reference ("shadcn-create-welcome-dialog").
   var WELCOME_STORAGE_KEY = "shadcn-templ-create-welcome-dialog";
   var DEFAULT_ITEM = "preview-02";
+  // lib/templates.ts: one framework, with and without the monorepo flag.
+  var DEFAULT_TEMPLATE = "templ";
+  var MONOREPO_TEMPLATE = "templ-monorepo";
 
   // lib/search-params.ts DESIGN_SYSTEM_KEYS.
   var DESIGN_SYSTEM_KEYS = [
@@ -77,8 +80,10 @@
   var renderedBaseColor = null;
   var copied = false;
   var copiedTimer = 0;
-  // project-form.tsx state: activeTab, applyMode and the copiedTarget flash.
+  // project-form.tsx state: activeTab, copyMode, applyMode and the
+  // copiedTarget flash.
   var activeTab = "new-project";
+  var copyMode = "prompt";
   var applyMode = "full";
   var copiedTarget = null;
   var copiedTargetTimer = 0;
@@ -235,11 +240,17 @@
 
   // ----- url <-> params -------------------------------------------------------
 
+  // DEFAULT_PRESET_CODE: without ?preset the page starts with DEFAULT_CONFIG.
+  function defaultPresetCode() {
+    return getPresetCode(cfg.DEFAULT_CONFIG);
+  }
+
   function readParams() {
     var sp = new URLSearchParams(window.location.search);
     var passthrough = {
-      preset: sp.get("preset") || "",
+      preset: sp.has("preset") ? sp.get("preset") : defaultPresetCode(),
       item: sp.get("item") || DEFAULT_ITEM,
+      template: sp.get("template") === MONOREPO_TEMPLATE ? MONOREPO_TEMPLATE : DEFAULT_TEMPLATE,
       rtl: sp.get("rtl") === "true",
       pointer: sp.get("pointer") === "true",
       size: sp.has("size") ? parseInt(sp.get("size"), 10) || 100 : 100,
@@ -266,18 +277,26 @@
     return normalizeDesignSystemParams(Object.assign(raw, passthrough));
   }
 
+  // nuqs clears a param that has its default value.
+  function setPresetParam(sp, code) {
+    if (code === defaultPresetCode()) sp.delete("preset");
+    else sp.set("preset", code);
+  }
+
   // buildPresetUrlUpdate: the URL carries only ?preset (+ item and the
   // passthrough params); explicit design keys are cleared.
   function writeURL(mode) {
     var url = new URL(window.location.href);
     var sp = url.searchParams;
     params.preset = getPresetCode(params);
-    sp.set("preset", params.preset);
+    setPresetParam(sp, params.preset);
     for (var i = 0; i < DESIGN_SYSTEM_KEYS.length; i++) {
       sp.delete(DESIGN_SYSTEM_KEYS[i]);
     }
     if (params.item !== DEFAULT_ITEM) sp.set("item", params.item);
     else sp.delete("item");
+    if (params.template !== DEFAULT_TEMPLATE) sp.set("template", params.template);
+    else sp.delete("template");
     if (params.rtl) sp.set("rtl", "true");
     else sp.delete("rtl");
     if (params.pointer) sp.set("pointer", "true");
@@ -668,6 +687,7 @@
       menuAccent: entry.menuAccent,
       menuColor: entry.menuColor,
       radius: entry.radius,
+      template: DEFAULT_TEMPLATE,
     });
   }
 
@@ -700,7 +720,7 @@
 
   function applyPresetCode(code) {
     var url = new URL(window.location.href);
-    url.searchParams.set("preset", code);
+    setPresetParam(url.searchParams, code);
     history.pushState(null, "", url);
     params = readParams();
     recordHistory();
@@ -741,7 +761,20 @@
   // no package manager variants (the CLI installs via go install) and one
   // template (-t templ scaffolds the runnable project like their -t next).
   function initCommand() {
-    return "shadcn-templ init -t templ --preset " + getPresetCode(params);
+    var monorepoFlag = params.template === MONOREPO_TEMPLATE ? " --monorepo" : "";
+    return "shadcn-templ init -t templ --preset " + getPresetCode(params) + monorepoFlag;
+  }
+
+  // buildCreatePrompt. shadcn-templ has no skill to install, the CLI takes its
+  // place.
+  function createPrompt() {
+    var target = params.template === MONOREPO_TEMPLATE ? "templ monorepo" : "templ app";
+    return [
+      "Make sure the shadcn-templ CLI is installed. If not, install it with:",
+      "go install github.com/axadrn/shadcn-templ/v2/cmd/shadcn-templ@latest",
+      "Then create a new " + target + " using the following command:",
+      initCommand(),
+    ].join("\n\n");
   }
 
   function applyCommand() {
@@ -751,6 +784,7 @@
   }
 
   function copyTargetText(target) {
+    if (target === "prompt") return createPrompt();
     if (target === "command") return initCommand();
     if (target === "apply") return applyCommand();
     return generateThemeCss();
@@ -761,6 +795,8 @@
   function copyProjectTarget(target) {
     var text = copyTargetText(target);
     if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+    // A second copy of the same target does not start the 2s again.
+    if (copiedTarget === target) return;
     copiedTarget = target;
     clearTimeout(copiedTargetTimer);
     copiedTargetTimer = setTimeout(function () {
@@ -770,22 +806,55 @@
     renderProjectForm();
   }
 
+  function renderToggleGroup(selector, value) {
+    var group = document.querySelector(selector);
+    if (!group) return;
+    group.querySelectorAll("[data-slot=toggle-group-item]").forEach(function (toggle) {
+      var on = toggle.getAttribute("data-templ-value") === value;
+      toggle.toggleAttribute("data-pressed", on);
+      toggle.setAttribute("aria-pressed", String(on));
+    });
+  }
+
   function renderProjectForm() {
-    // ToggleGroup value={[activeTab]}: the group is controlled, so this is
-    // the single source of truth for its pressed state.
-    var group = document.querySelector("[data-templ-create-tabs]");
-    if (group) {
-      group.querySelectorAll("[data-slot=toggle-group-item]").forEach(function (toggle) {
-        var on = toggle.getAttribute("data-templ-value") === activeTab;
-        toggle.toggleAttribute("data-pressed", on);
-        toggle.setAttribute("aria-pressed", String(on));
-      });
-    }
+    // ToggleGroup value={[activeTab]} and value={[copyMode]}: the groups are
+    // controlled, so this is the single source of truth for their pressed
+    // state.
+    renderToggleGroup("[data-templ-create-tabs]", activeTab);
+    renderToggleGroup("[data-templ-create-copy-mode]", copyMode);
     document.querySelectorAll("[data-templ-create-tab]").forEach(function (panel) {
       panel.hidden = panel.getAttribute("data-templ-create-tab") !== activeTab;
     });
 
+    var monorepo = document.getElementById("monorepo");
+    var isMonorepo = params.template === MONOREPO_TEMPLATE;
+    if (monorepo && monorepo.checked !== isMonorepo) {
+      monorepo.checked = isMonorepo;
+      monorepo.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    var box = document.querySelector("[data-templ-create-copy-box]");
+    if (box) {
+      box.classList.toggle("min-h-32", copyMode === "prompt");
+      box.classList.toggle("min-h-0", copyMode !== "prompt");
+      box.classList.toggle("shrink-0", copyMode !== "prompt");
+      box.querySelectorAll("[data-templ-create-copy-panel]").forEach(function (panel) {
+        panel.hidden = panel.getAttribute("data-templ-create-copy-panel") !== copyMode;
+      });
+    }
+    var copyNewProject = document.querySelector("[data-templ-create-copy-new]");
+    if (copyNewProject) {
+      copyNewProject.setAttribute("data-templ-create-copy-target", copyMode);
+      copyNewProject.setAttribute(
+        "data-templ-create-copy-label",
+        copyMode === "prompt" ? "Copy Prompt" : "Copy Command"
+      );
+    }
+
     // Live commands and the theme CSS.
+    document.querySelectorAll('[data-templ-create-command="prompt"]').forEach(function (el) {
+      el.textContent = createPrompt();
+    });
     document.querySelectorAll('[data-templ-create-command="init"]').forEach(function (el) {
       el.textContent = initCommand();
     });
@@ -919,21 +988,23 @@
   // PickerContent positioning: desktop side="right" align="start"
   // sideOffset=20 on the trigger (main menu alignOffset=-8); mobile anchors
   // the popup above the customizer card, centered (side="top" align="center").
+  // pad is the Positioner's default collisionPadding.
   function positionPopup(param, trigger, content) {
-    content.style.setProperty("--available-width", window.innerWidth + "px");
+    var pad = 5;
+    var aboveCard = isMobileViewport() && param !== "mainmenu";
+    var a = aboveCard ? (customizerCard() || trigger).getBoundingClientRect() : null;
+    content.style.setProperty("--available-width", window.innerWidth - 2 * pad + "px");
     content.style.setProperty(
       "--available-height",
-      Math.max(0, window.innerHeight - 16) + "px"
+      Math.max(0, aboveCard ? a.top - 20 - pad : window.innerHeight - 2 * pad) + "px"
     );
     content.style.setProperty("--transform-origin", "top left");
     var rect = content.getBoundingClientRect();
 
-    if (isMobileViewport() && param !== "mainmenu") {
-      var anchor = customizerCard() || trigger;
-      var a = anchor.getBoundingClientRect();
+    if (aboveCard) {
       var mLeft = a.left + a.width / 2 - rect.width / 2;
-      mLeft = Math.min(Math.max(8, mLeft), Math.max(8, window.innerWidth - rect.width - 8));
-      var mTop = Math.max(8, a.top - 20 - rect.height);
+      mLeft = Math.min(Math.max(pad, mLeft), Math.max(pad, window.innerWidth - rect.width - pad));
+      var mTop = Math.max(pad, a.top - 20 - rect.height);
       content.style.left = mLeft + "px";
       content.style.top = mTop + "px";
       return;
@@ -941,12 +1012,19 @@
 
     var t = trigger.getBoundingClientRect();
     var left = t.right + 20;
-    if (left + rect.width > window.innerWidth - 8) {
-      left = Math.max(8, t.left - 20 - rect.width);
+    if (left + rect.width > window.innerWidth - pad) {
+      left = Math.max(pad, t.left - 20 - rect.width);
     }
-    var top = t.top + (param === "mainmenu" ? -8 : 0);
-    top = Math.min(top, window.innerHeight - rect.height - 8);
-    top = Math.max(8, top);
+    var alignOffset = param === "mainmenu" ? -8 : 0;
+    var top = t.top + alignOffset;
+    var over = top + rect.height - (window.innerHeight - pad);
+    if (over > 0) {
+      // Like Base UI, align with the trigger's end when more of the popup fits.
+      var end = t.bottom - alignOffset - rect.height;
+      if (pad - end < over) top = end;
+    }
+    top = Math.min(top, window.innerHeight - rect.height - pad);
+    top = Math.max(pad, top);
     content.style.left = left + "px";
     content.style.top = top + "px";
   }
@@ -1583,13 +1661,19 @@
       }
     });
 
-    // Get Code tabs (project-form.tsx onValueChange: consume the proposed
-    // group value directly; an empty selection falls back to "new-project").
+    // Get Code tabs and copy mode (project-form.tsx onValueChange: consume the
+    // proposed group value directly; an empty selection falls back to
+    // "new-project" for the tabs and is ignored for the copy mode).
     document.addEventListener("toggle-group-value-change", function (e) {
-      var group = e.target instanceof Element && e.target.closest("[data-templ-create-tabs]");
-      if (!group) return;
-      activeTab = e.detail.value[0] || "new-project";
-      renderProjectForm();
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest("[data-templ-create-tabs]")) {
+        activeTab = e.detail.value[0] || "new-project";
+        renderProjectForm();
+      } else if (e.target.closest("[data-templ-create-copy-mode]")) {
+        // One of the two is always on.
+        copyMode = e.detail.value[0] || copyMode;
+        renderProjectForm();
+      }
     });
 
     // Hover previews: mousemove re-arms the trailing timer while the cursor
@@ -1642,11 +1726,17 @@
       if (form) updatePresetForm(form);
     });
 
-    // APPLY_MODES radio (project-form.tsx setApplyMode): the hidden radio
-    // inputs fire native change events on selection.
+    // APPLY_MODES radio (project-form.tsx setApplyMode) and the monorepo
+    // switch: the hidden inputs fire native change events.
     document.addEventListener("change", function (e) {
       var input = e.target;
-      if (!(input instanceof HTMLInputElement) || input.name !== "create-apply-mode") return;
+      if (!(input instanceof HTMLInputElement)) return;
+      if (input.id === "monorepo") {
+        var template = input.checked ? MONOREPO_TEMPLATE : DEFAULT_TEMPLATE;
+        if (template !== params.template) setParams({ template: template });
+        return;
+      }
+      if (input.name !== "create-apply-mode") return;
       applyMode = input.value;
       renderProjectForm();
     });
