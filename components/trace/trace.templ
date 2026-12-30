@@ -189,8 +189,9 @@ templ CollapsibleContent(props ...CollapsibleContentProps) {
 		{{ p = props[0] }}
 	}
 	@collapsible.Content(collapsible.ContentProps{
-		Class:      "cn-trace-collapsible-content h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] data-ending-style:h-0 data-starting-style:h-0",
-		Attributes: withSlot(p.Attributes, "trace-collapsible-content"),
+		Class:       "cn-trace-collapsible-content h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] data-ending-style:h-0 data-starting-style:h-0",
+		Attributes:  withSlot(p.Attributes, "trace-collapsible-content"),
+		KeepMounted: p.KeepMounted,
 	}) {
 		<div
 			data-slot="trace-collapsible-content-inner"

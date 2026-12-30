@@ -611,7 +611,8 @@
         return;
       }
 
-      // Radio items select within their group and keep the menu open.
+      // Radio items select within their group and keep the menu open, unless
+      // closeOnClick is set.
       const radio = e.target.closest('[data-slot="' + slot + '-radio-item"]');
       if (radio) {
         if (isDisabled(radio)) return;
@@ -624,6 +625,10 @@
         if (accepted && group && !group.hasAttribute("data-templ-value")) {
           group.querySelectorAll('[data-slot="' + slot + '-radio-item"]').forEach((r) => setChecked(r, false));
           setChecked(radio, true);
+        }
+        if (radio.getAttribute("data-templ-close-on-click") === "true") {
+          const positioner = positionerOf(radio);
+          if (positioner) onItemPress(positioner, e);
         }
         return;
       }

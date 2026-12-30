@@ -253,7 +253,7 @@ func Content(props ...ContentProps) templ.Component {
 			}
 			children = templ.Raw(html)
 			// Escaped text has no tag, so this is a string.
-			if html != "" && !strings.Contains(html, "<") {
+			if !strings.Contains(html, "<") {
 				children = textLines(strings.Split(strings.TrimSuffix(html, "\n"), "\n"))
 			}
 		}
@@ -274,7 +274,9 @@ templ content(p ContentProps) {
 			data-numbered="true"
 		}
 		dir="ltr"
-		tabindex="0"
+		if _, ok := p.Attributes["tabindex"]; !ok {
+			tabindex="0"
+		}
 		style={ "counter-reset: line " + strconv.Itoa(p.StartLine-1) }
 		class={ utils.CN("cn-code-block-content min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto text-start font-mono outline-none data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap", p.Class) }
 		{ p.Attributes... }

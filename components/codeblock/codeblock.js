@@ -6,8 +6,12 @@
   // CodeBlockCopyButton's copied state: the attribute, the label, the icon
   // and the text of the live region that follows the button.
   function setCopied(button, copied) {
-    button.toggleAttribute("data-copied", copied);
-    button.setAttribute("aria-label", copied ? "Copied" : "Copy");
+    if (copied) button.setAttribute("data-copied", "true");
+    else button.removeAttribute("data-copied");
+    // A label passed in Attributes stays, like a prop after shadcn's own.
+    if (button.getAttribute("aria-label") === (copied ? "Copy" : "Copied")) {
+      button.setAttribute("aria-label", copied ? "Copied" : "Copy");
+    }
     const icon = button.querySelector("svg");
     const other = button.querySelector("template");
     if (icon && other) {

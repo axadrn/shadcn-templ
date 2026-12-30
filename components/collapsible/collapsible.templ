@@ -45,6 +45,10 @@ func initialOpen(p Props) bool {
 type ContentProps struct {
 	Class      string
 	Attributes templ.Attributes
+	// KeepMounted keeps the state of the children while the panel is closed.
+	// Without it, nested collapsibles are back at their default when it opens
+	// again.
+	KeepMounted bool
 }
 
 // Collapsible links Trigger and Content via ctx and carries the open state
@@ -119,6 +123,7 @@ templ Content(props ...ContentProps) {
 		data-open?={ s.open }
 		data-closed?={ !s.open }
 		hidden?={ !s.open }
+		data-templ-keep-mounted?={ p.KeepMounted }
 		class={ utils.CN("", p.Class) }
 		{ p.Attributes... }
 	>
