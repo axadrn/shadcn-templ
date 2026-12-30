@@ -13,8 +13,7 @@ import (
 // Sidebar is the pendant of shadcn's components/docs-sidebar.tsx: a
 // collapsible="none" sidebar, the gradient hairline on its right edge, the
 // "Sections" group over the top level pages and one group per docs section.
-// Their scroll-restore effect is left out: our sidebar is never remounted,
-// the htmx swap only replaces #main-content.
+// docsSidebarScript is their two scroll effects.
 templ Sidebar() {
 	{{ path := currentPath(ctx) }}
 	@sidebar.Sidebar(sidebar.Props{
@@ -69,6 +68,106 @@ templ Sidebar() {
 			}
 		}
 	}
+	@docsSidebarScript()
+}
+
+// docsSidebarScript keeps the active page in view like the layout effect of
+// docs-sidebar.tsx: a page that was open before gets its scroll position back,
+// any other page scrolls its item to the middle when it is out of view. The
+// sidebar sits outside the swapped fragment, so data-active follows the pushed
+// URL here too (their usePathname). Links in the page content load the whole
+// page where Next keeps the sidebar mounted: it starts from the stored position,
+// so it does not jump. The script runs before the first paint, which is what
+// their DOCS_SIDEBAR_SCROLL_RESTORE_SCRIPT is for.
+templ docsSidebarScript() {
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			const KEY = 'docs-sidebar-scroll';
+			const container = document.querySelector('[data-docs-sidebar-content]');
+			if (!container) return;
+
+			function read() {
+				try {
+					return JSON.parse(sessionStorage.getItem(KEY) ?? '');
+				} catch {
+					return null;
+				}
+			}
+
+			function save() {
+				// Hidden below lg: nothing to remember.
+				if (!container.clientHeight) return;
+				try {
+					sessionStorage.setItem(KEY, JSON.stringify({ pathname: location.pathname, scrollTop: container.scrollTop }));
+				} catch {}
+			}
+
+			// Prefer the longest route because section links also match by
+			// prefix. Equal routes keep the item closest to the viewport.
+			function activeItem() {
+				const rect = container.getBoundingClientRect();
+				const center = rect.top + container.clientHeight / 2;
+				let active = null;
+				let length = -1;
+				let nearest = Infinity;
+				for (const item of container.querySelectorAll('[data-active="true"]')) {
+					const itemLength = (item.getAttribute('href') ?? '').length;
+					const itemRect = item.getBoundingClientRect();
+					const distance = Math.abs(itemRect.top + itemRect.height / 2 - center);
+					if (itemLength > length || (itemLength === length && distance < nearest)) {
+						active = item;
+						length = itemLength;
+						nearest = distance;
+					}
+				}
+				return active;
+			}
+
+			function follow() {
+				const active = activeItem();
+				if (active) {
+					const rect = container.getBoundingClientRect();
+					const activeRect = active.getBoundingClientRect();
+					if (activeRect.top < rect.top || activeRect.bottom > rect.bottom) {
+						container.scrollTop += activeRect.top - rect.top - (container.clientHeight - activeRect.height) / 2;
+					}
+				}
+				save();
+			}
+
+			// The first group matches by prefix like TOP_LEVEL_SECTIONS, the
+			// section groups match exactly.
+			function markActive() {
+				const path = location.pathname;
+				container.querySelectorAll('[data-slot="sidebar-group"]').forEach((group, index) => {
+					group.querySelectorAll('[data-slot="sidebar-menu-button"]').forEach((link) => {
+						const href = link.getAttribute('href');
+						const active = index === 0
+							? (href === '/docs' ? path === href : path.startsWith(href))
+							: path === href;
+						link.setAttribute('data-active', String(active));
+					});
+				});
+			}
+
+			const stored = read();
+			if (stored) container.scrollTop = stored.scrollTop;
+			if (stored?.pathname !== location.pathname) follow();
+
+			let pathname = location.pathname;
+			container.addEventListener('scroll', save, { passive: true });
+			document.addEventListener('htmx:after:swap', function onSwap() {
+				if (!container.isConnected) {
+					document.removeEventListener('htmx:after:swap', onSwap);
+					return;
+				}
+				if (pathname === location.pathname) return;
+				pathname = location.pathname;
+				markActive();
+				follow();
+			});
+		})();
+	</script>
 }
 
 func currentPath(ctx context.Context) string {
