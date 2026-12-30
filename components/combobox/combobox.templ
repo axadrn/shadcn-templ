@@ -431,30 +431,39 @@ templ Input(props ...InputProps) {
 						"data-disabled":       disabled,
 						"data-placeholder":    !s.hasSelectedValue(),
 					},
-					// shadcn hides the trigger while Base UI's Clear is mounted;
-					// ours stays mounted and toggles hidden, hence :not([hidden]).
-					Class: "cn-combobox-trigger group-has-[[data-slot=combobox-clear]:not([hidden])]/input-group:hidden data-pressed:bg-transparent",
+					Class: "cn-combobox-trigger group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent",
 				}) {
 					@icon.ChevronDown(icon.Props{Class: "cn-combobox-trigger-icon pointer-events-none"})
 				}
 			}
 			if p.ShowClear {
-				@inputgroup.Button(inputgroup.ButtonProps{
-					Size:     inputgroup.ButtonSizeIconXs,
-					Disabled: disabled,
-					Class:    "cn-combobox-clear",
-					Attributes: templ.Attributes{
-						"data-slot":    "combobox-clear",
-						"tabindex":     "-1",
-						"hidden":       !s.hasSelectedValue(),
-						"data-visible": s.hasSelectedValue(),
-					},
-				}) {
-					@icon.X(icon.Props{Class: "cn-combobox-clear-icon pointer-events-none"})
+				// Base UI mounts Clear only while a value is selected, the
+				// script takes it from the template then.
+				if s.hasSelectedValue() {
+					@clearButton(disabled)
 				}
+				<template>
+					@clearButton(disabled)
+				</template>
 			}
 		}
 		{ children... }
+	}
+}
+
+// clearButton is shadcn's ComboboxClear.
+templ clearButton(disabled bool) {
+	@inputgroup.Button(inputgroup.ButtonProps{
+		Size:     inputgroup.ButtonSizeIconXs,
+		Disabled: disabled,
+		Class:    "cn-combobox-clear",
+		Attributes: templ.Attributes{
+			"data-slot":    "combobox-clear",
+			"tabindex":     "-1",
+			"data-visible": true,
+		},
+	}) {
+		@icon.X(icon.Props{Class: "cn-combobox-clear-icon pointer-events-none"})
 	}
 }
 

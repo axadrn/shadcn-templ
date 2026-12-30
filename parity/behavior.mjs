@@ -506,6 +506,7 @@ const suites = {
     assert.equal(await clear.isVisible(), true, "clear visible");
     await clear.click(); await c.waitForTimeout(200);
     assert.equal(await ci.inputValue(), "", "cleared");
+    assert.equal(await clear.count(), 0, "clear unmounts without a value");
     await c.close();
     // Multiple: chips are created from the template and removed.
     const m = await page("/preview/combobox-multiple");
