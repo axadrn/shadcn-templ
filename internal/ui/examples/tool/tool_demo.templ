@@ -1,0 +1,127 @@
+package tool
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type toolCommand struct{ Command string }
+
+type toolResult struct{ Stdout string }
+
+var toolChat = ai.CreateChat().
+	User("Which package managers are installed?").
+	Assistant(func(w *ai.Writer) {
+		w.Tool("runCommand", ai.ToolOptions{Input: toolCommand{"node --version"}}).
+			Sleep(900).
+			Output(toolResult{"v24.18.0"})
+		w.Tool("runCommand", ai.ToolOptions{Input: toolCommand{"npm --version"}}).
+			Sleep(900).
+			Output(toolResult{"11.6.2"})
+		w.Tool("runCommand", ai.ToolOptions{Input: toolCommand{"pnpm --version"}}).
+			Sleep(900).
+			Error("command not found: pnpm")
+		w.Text("Node 24 and npm 11 are installed. pnpm is not.")
+	})
+
+templ ToolDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "tool-demo",
+		Initial: ai.State{Messages: toolChat.Get(), Status: ai.StatusReady},
+		View:    toolDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return toolChat.Send(ai.State{}, toolChat.Get(1)[0], 20)
+		},
+	})
+}
+
+templ toolDemoRow(part ai.Part, streaming bool, defaultOpen bool) {
+	{{ command := part.Input.(toolCommand).Command }}
+	if part.State == ai.StateOutputAvailable || part.State == ai.StateOutputError {
+		{{ failed := part.State == ai.StateOutputError }}
+		@trace.Collapsible(trace.CollapsibleProps{ID: "tool-demo-" + part.ToolCallID, DefaultOpen: defaultOpen}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: utils.IfElse(failed, trace.StatusError, "")}) {
+					@trace.Icon() {
+						@icon.Terminal()
+					}
+					@trace.Title() {
+						{ utils.IfElse(failed, "Failed to run", "Ran") } { command }
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						if failed {
+							{ part.ErrorText }
+						} else {
+							{ part.Output.(toolResult).Stdout }
+						}
+					}
+				}
+			}
+		}
+	} else {
+		@trace.Line(trace.LineProps{Status: utils.IfElse(streaming, trace.StatusRunning, trace.StatusError)}) {
+			@trace.Icon() {
+				@icon.Terminal()
+			}
+			@trace.Title() {
+				{ utils.IfElse(streaming, "Running", "Failed to run") } { command }
+			}
+		}
+	}
+}
+
+templ toolDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if len(m.Parts) > 0 {
+							@trace.Trace() {
+								for _, part := range m.Parts {
+									if part.Type == "tool-runCommand" {
+										@toolDemoRow(part, streaming, !s.Busy() && part.State == ai.StateOutputError)
+									}
+								}
+							}
+						}
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

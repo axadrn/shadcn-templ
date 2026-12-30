@@ -1,0 +1,160 @@
+package plan
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type planDemoStep struct {
+	Title string
+	// Status is empty for a step that is done.
+	Status trace.Status
+}
+
+type planDemoPlan struct {
+	Title string
+	Steps []planDemoStep
+}
+
+var planDemoSteps = []string{
+	"Add github.com/a-h/templ",
+	"Replace html/template imports",
+	"Rename .gohtml to .templ",
+	"Run the type checker",
+}
+
+func planDemoAt(current int) planDemoPlan {
+	plan := planDemoPlan{Title: "Plan: migrate to templ"}
+	for index, title := range planDemoSteps {
+		step := planDemoStep{Title: title}
+		if index == current {
+			step.Status = trace.StatusRunning
+		} else if index > current {
+			step.Status = trace.StatusPending
+		}
+		plan.Steps = append(plan.Steps, step)
+	}
+	return plan
+}
+
+func (p planDemoPlan) done() int {
+	done := 0
+	for _, step := range p.Steps {
+		if step.Status == "" {
+			done++
+		}
+	}
+	return done
+}
+
+var planDemoChat = ai.CreateChat().
+	User("Migrate the dialog components to templ.").
+	Assistant(func(w *ai.Writer) {
+		for index := range planDemoSteps {
+			w.Data("plan", planDemoAt(index), ai.DataOptions{ID: "plan"}).Sleep(1200)
+		}
+		w.Data("plan", planDemoAt(len(planDemoSteps)), ai.DataOptions{ID: "plan"})
+		w.Text("Migrated Dialog and AlertDialog. The type checker passes.")
+	})
+
+templ PlanDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "plan-demo",
+		Initial: ai.State{Messages: planDemoChat.Get(), Status: ai.StatusReady},
+		View:    planDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return planDemoChat.Send(ai.State{}, planDemoChat.Get(1)[0], 20)
+		},
+	})
+}
+
+templ planDemoRow(plan planDemoPlan, streaming bool) {
+	{{ running := streaming && plan.done() < len(plan.Steps) }}
+	@trace.Collapsible(trace.CollapsibleProps{ID: "plan-demo-plan", DefaultOpen: true}) {
+		@trace.CollapsibleTrigger() {
+			@trace.Line(trace.LineProps{Status: utils.IfElse(running, trace.StatusRunning, "")}) {
+				@trace.Icon() {
+					@icon.Route()
+				}
+				@trace.Title() {
+					{ plan.Title }
+				}
+				@trace.Description() {
+					{ strconv.Itoa(plan.done()) } of { strconv.Itoa(len(plan.Steps)) } done
+				}
+			}
+		}
+		@trace.CollapsibleContent() {
+			@trace.Trace() {
+				for _, step := range plan.Steps {
+					@trace.Line(trace.LineProps{Status: utils.IfElse(streaming || step.Status != trace.StatusRunning, step.Status, ""), Attributes: ai.Key(step.Title)}) {
+						@trace.Icon() {
+							switch step.Status {
+								case trace.StatusRunning:
+									@icon.CircleDot()
+								case trace.StatusPending:
+									@icon.Circle()
+								default:
+									@icon.CircleCheck()
+							}
+						}
+						@trace.Title() {
+							{ step.Title }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+templ planDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						for _, part := range m.Parts {
+							if part.Type == "data-plan" {
+								@trace.Trace() {
+									@planDemoRow(part.Data.(planDemoPlan), streaming)
+								}
+							}
+						}
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

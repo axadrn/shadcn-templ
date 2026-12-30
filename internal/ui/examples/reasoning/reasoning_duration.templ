@@ -1,0 +1,29 @@
+package reasoning
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ ReasoningDuration() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible() {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.CircleCheck()
+					}
+					@trace.Title() {
+						Thought
+					}
+					@trace.Description() {
+						12s
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+				{ "The build log shows install and compile finish in under a minute. Image optimization takes almost four, and it reruns on every deploy because the cache key includes the commit hash." }
+			}
+		}
+	}
+}

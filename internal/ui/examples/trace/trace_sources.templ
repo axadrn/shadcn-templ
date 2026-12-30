@@ -1,0 +1,55 @@
+package trace
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+type traceSource struct {
+	Title string
+	Href  string
+}
+
+var traceSources = []traceSource{
+	{Title: "Install Astro | docs.astro.build", Href: "https://docs.astro.build/en/install-and-setup/"},
+	{Title: "create-astro | npmjs.com", Href: "https://www.npmjs.com/package/create-astro"},
+	{Title: "Settings: minimumReleaseAge | pnpm.io", Href: "https://pnpm.io/settings#minimumreleaseage"},
+}
+
+templ TraceSources() {
+	<div class="w-full max-w-sm">
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.Globe()
+					}
+					@trace.Title() {
+						{ "Used " + strconv.Itoa(len(traceSources)) + " sources" }
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@trace.Trace() {
+					for _, source := range traceSources {
+						<a href={ templ.SafeURL(source.Href) } target="_blank" rel="noreferrer">
+							@trace.Line() {
+								@trace.Icon() {
+									@icon.Globe()
+								}
+								@trace.Title() {
+									{ source.Title }<span class="sr-only">{ " (opens in a new tab)" }</span>
+								}
+								@trace.Icon() {
+									@icon.ArrowUpRight()
+								}
+							}
+						</a>
+					}
+				}
+			}
+		}
+	</div>
+}

@@ -1,0 +1,137 @@
+package trace
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/sheet"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type traceCommitFile struct {
+	Path      string
+	Added     bool
+	Additions int
+	Deletions int
+	Diff      string
+}
+
+var traceCommitFiles = []traceCommitFile{
+	{
+		Path:      "app/login/page.templ",
+		Additions: 2,
+		Deletions: 2,
+		Diff: `@@ -14,7 +14,7 @@ templ LoginPage(
+ 	searchParams url.Values,
+ ) {
+ 	{{ next := searchParams.Get("next") }}
+-	{{ redirectTo :=
+-		utils.IfElse(next != "", next, "/") }}
++	{{ redirectTo := auth.SafeRedirect(next) }}
++
+ 	@LoginForm(LoginFormProps{RedirectTo: redirectTo})
+ }`,
+	},
+	{
+		Path:      "internal/auth/redirect.go",
+		Added:     true,
+		Additions: 7,
+		Deletions: 0,
+		Diff: `@@ -0,0 +1,7 @@
++func SafeRedirect(next string) string {
++	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") {
++		return "/"
++	}
++
++	return next
++}`,
+	},
+}
+
+templ traceCommitDiffLines(diff string) {
+	for _, line := range strings.Split(diff, "\n") {
+		if strings.HasPrefix(line, "@@") {
+			@codeblock.Line(codeblock.LineProps{Class: "text-muted-foreground"}) {
+				{ line }
+			}
+		} else {
+			@codeblock.Line(codeblock.LineProps{Variant: traceCommitLineVariant(line)}) {
+				{ line[1:] }
+			}
+		}
+	}
+}
+
+func traceCommitLineVariant(line string) codeblock.LineVariant {
+	switch line[0] {
+	case '+':
+		return codeblock.LineVariantAdded
+	case '-':
+		return codeblock.LineVariantRemoved
+	default:
+		return codeblock.LineVariantDefault
+	}
+}
+
+templ TraceCommit() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.GitCommitHorizontal()
+					}
+					@trace.Title() {
+						Committed a1b2c3: Fix the login redirect
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@trace.Trace() {
+					for _, file := range traceCommitFiles {
+						@sheet.Sheet() {
+							<button { sheet.Trigger(ctx)... }>
+								@trace.Line() {
+									@trace.Icon() {
+										if file.Added {
+											@icon.FilePlus()
+										} else {
+											@icon.FilePen()
+										}
+									}
+									@trace.Title() {
+										{ utils.IfElse(file.Added, "Added", "Edited") + " " + file.Path }
+									}
+									@trace.Description(trace.DescriptionProps{Class: "font-mono"}) {
+										{ fmt.Sprintf("+%d −%d", file.Additions, file.Deletions) }
+									}
+									@trace.Icon() {
+										@icon.ChevronRight()
+									}
+								}
+							</button>
+							@sheet.Content() {
+								@sheet.Header() {
+									@sheet.Title(sheet.TitleProps{Class: "font-mono"}) {
+										{ file.Path }
+									}
+									@sheet.Description() {
+										{ fmt.Sprintf("%d additions, %d deletions", file.Additions, file.Deletions) }
+									}
+								}
+								@codeblock.CodeBlock(codeblock.Props{Class: "mx-6 mb-6 w-auto"}) {
+									@codeblock.Content() {
+										@traceCommitDiffLines(file.Diff)
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

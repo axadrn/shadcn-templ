@@ -1,0 +1,192 @@
+package task
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type taskDemoStep struct {
+	Title  string
+	Status string
+}
+
+type taskDemoTask struct {
+	Title string
+	Steps []taskDemoStep
+}
+
+// Each title is what a task or step is called while it runs and once it is
+// done.
+var taskDemoTasks = []struct {
+	ID    string
+	Title [2]string
+	Steps [][2]string
+}{
+	{
+		ID:    "find",
+		Title: [2]string{"Finding the project files", "Found the project files"},
+		Steps: [][2]string{
+			{"Searching for templ Metadata", "Searched for templ Metadata"},
+			{"Reading ui/layout.templ", "Read ui/layout.templ"},
+			{"Reading ui/home.templ", "Read ui/home.templ"},
+		},
+	},
+	{
+		ID:    "update",
+		Title: [2]string{"Updating the page metadata", "Updated the page metadata"},
+		Steps: [][2]string{
+			{"Editing ui/layout.templ", "Edited ui/layout.templ"},
+			{"Editing ui/home.templ", "Edited ui/home.templ"},
+		},
+	},
+}
+
+func taskDemoAt(title [2]string, steps [][2]string, done int) taskDemoTask {
+	task := taskDemoTask{Title: title[1]}
+	if done < len(steps) {
+		task.Title = title[0]
+	}
+	for i, step := range steps[:min(done+1, len(steps))] {
+		if i < done {
+			task.Steps = append(task.Steps, taskDemoStep{step[1], "done"})
+		} else {
+			task.Steps = append(task.Steps, taskDemoStep{step[0], "running"})
+		}
+	}
+	return task
+}
+
+var taskDemoChat = ai.CreateChat().
+	User("Add Open Graph metadata to the home page.").
+	Assistant(func(w *ai.Writer) {
+		for _, task := range taskDemoTasks {
+			for done := 0; done <= len(task.Steps); done++ {
+				w.Data("task", taskDemoAt(task.Title, task.Steps, done), ai.DataOptions{ID: task.ID}).Sleep(900)
+			}
+		}
+		w.Text("Added Open Graph defaults to ui/layout.templ and a title, description and image for the home page in ui/home.templ.")
+	})
+
+templ TaskDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "task-demo",
+		Initial: ai.State{Messages: taskDemoChat.Get(), Status: ai.StatusReady},
+		View:    taskDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return taskDemoChat.Send(ai.State{}, taskDemoChat.Get(1)[0], 20)
+		},
+	})
+}
+
+func taskDemoStepStatus(status string, streaming bool) trace.Status {
+	switch {
+	case status == "done":
+		return ""
+	case status == "running" && streaming:
+		return trace.StatusRunning
+	default:
+		return trace.StatusError
+	}
+}
+
+func taskDemoStatus(task taskDemoTask, streaming bool) trace.Status {
+	var status trace.Status
+	for _, step := range task.Steps {
+		switch taskDemoStepStatus(step.Status, streaming) {
+		case trace.StatusError:
+			return trace.StatusError
+		case trace.StatusRunning:
+			status = trace.StatusRunning
+		}
+	}
+	return status
+}
+
+templ taskDemoStatusIcon(status trace.Status) {
+	switch status {
+		case trace.StatusRunning:
+			@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+		case trace.StatusError:
+			@icon.CircleAlert()
+		default:
+			@icon.CircleCheck()
+	}
+}
+
+templ taskDemoRow(id string, task taskDemoTask, streaming bool) {
+	{{ status := taskDemoStatus(task, streaming) }}
+	@trace.Collapsible(trace.CollapsibleProps{ID: id, Open: utils.Ptr(status == trace.StatusRunning)}) {
+		@trace.CollapsibleTrigger() {
+			@trace.Line(trace.LineProps{Status: status}) {
+				@trace.Icon() {
+					@taskDemoStatusIcon(status)
+				}
+				@trace.Title() {
+					{ task.Title }
+				}
+			}
+		}
+		@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+			@trace.Trace() {
+				for _, step := range task.Steps {
+					@trace.Line(trace.LineProps{Status: taskDemoStepStatus(step.Status, streaming), Attributes: ai.Key(step.Title)}) {
+						@trace.Title() {
+							{ step.Title }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+templ taskDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if len(m.Parts) > 0 {
+							@trace.Trace() {
+								for _, part := range m.Parts {
+									if part.Type == "data-task" {
+										@taskDemoRow("task-demo-"+part.ID, part.Data.(taskDemoTask), streaming)
+									}
+								}
+							}
+						}
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

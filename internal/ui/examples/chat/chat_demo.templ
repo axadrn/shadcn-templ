@@ -1,0 +1,587 @@
+package chat
+
+import (
+	"context"
+	"strconv"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/dropdownmenu"
+	"github.com/axadrn/shadcn-templ/v2/components/empty"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/inputgroup"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/messagescroller"
+	"github.com/axadrn/shadcn-templ/v2/components/tooltip"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type chatDemoCommand struct{ Command string }
+
+type chatDemoResult struct{ Stdout string }
+
+const chatDemoDelay = 16
+
+var chatDemoChat = ai.CreateChat().
+	User("Add a dark mode toggle to the settings page.").
+	Sleep(600).
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning("I need to know how themes are set up before I add a toggle. If theme.Script is already in the layout, the toggle only has to call setTheme.")
+		w.Sleep(400)
+		w.Tool("runCommand", ai.ToolOptions{Input: chatDemoCommand{"rg -l theme.Script ui"}}).
+			Sleep(800).
+			Output(chatDemoResult{"ui/layout.templ"})
+		w.Sleep(500)
+		w.Text("theme.Script is already set up in `ui/layout.templ`, so the toggle only has to call `setTheme`.\n\n" +
+			"**Changes**\n\n" +
+			"- Added `ui/mode_toggle.templ` with a Light and Dark option.\n" +
+			"- Put `@ui.ModeToggle()` next to the Appearance heading in `pages/settings.templ`.\n\n" +
+			"```templ\n<button onclick=\"setTheme('dark')\">\n```\n")
+	}).
+	User("Make it follow the system setting by default.").
+	Sleep(600).
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning("The default theme lives on the theme.Script. I should check what it is set to now.")
+		w.Sleep(400)
+		w.Tool("runCommand", ai.ToolOptions{Input: chatDemoCommand{"rg -n DefaultTheme ui/layout.templ"}}).
+			Sleep(800).
+			Output(chatDemoResult{`12:  @theme.Script(theme.Props{DefaultTheme: "light"})`})
+		w.Sleep(500)
+		w.Text("It was set to `light`. I updated the `theme.Script` in `ui/layout.templ`:\n\n" +
+			"```templ\n@theme.Script(theme.Props{DefaultTheme: \"system\"})\n```\n\n" +
+			"New visitors now get the theme from their OS. The toggle also has a **System** option, so anyone who picked Light or Dark can switch back.\n")
+	}).
+	User("Run the build before I ship it.").
+	Sleep(600).
+	Assistant(func(w *ai.Writer) {
+		w.Tool("runCommand", ai.ToolOptions{Input: chatDemoCommand{"task build"}}).
+			Sleep(1600).
+			Output(chatDemoResult{"task: [build] templ generate && go build\n\n✓ Compiled successfully in 4.2s\n✓ Vetting and checking validity of types\n✓ Generating templ components (12/12)"})
+		w.Sleep(500)
+		w.Text("The build passes, so it is ready to ship.\n\n" +
+			"- Compiled in **4.2s**.\n" +
+			"- No vet or type errors.\n" +
+			"- Generated all **12** templ components.\n")
+	})
+
+// chatDemoFallback answers what the person sends past the script.
+var chatDemoFallback = ai.CreateChat().
+	User("").
+	Assistant(func(w *ai.Writer) {
+		w.Text("This demo only knows the scripted turns. Press reset to start over.")
+	})
+
+// chatDemoTurn is a scripted message for the script. Delay is the pause before
+// a reply starts.
+type chatDemoTurn struct {
+	ID    string  `json:"id"`
+	Role  ai.Role `json:"role"`
+	Text  string  `json:"text"`
+	Delay int     `json:"delay"`
+}
+
+// chatDemoReply is a reply that streams, a demo of its own: every order the
+// person can send in is a row of the same replies.
+type chatDemoReply struct {
+	ID    string
+	Delay int
+	Steps []ai.Step[chatDemoState]
+}
+
+// chatDemoState is a reply with the highlighted lines of its code so far.
+type chatDemoState struct {
+	Message   ai.Message
+	Streaming bool
+	Lines     []string
+}
+
+// chatDemoStream returns the reply to the message after sent.
+func chatDemoStream(ctx context.Context, chat *ai.Chat, sent int) chatDemoReply {
+	messages := chat.Get(sent + 1)
+	steps := chat.Send(ai.State{Messages: messages[:sent]}, messages[sent], chatDemoDelay)[1:]
+	language, code := "", ""
+	lengths := make([]int, len(steps))
+	for i, step := range steps {
+		for _, block := range chatDemoBlocks(ai.MessageText(step.State.Messages[sent+1])) {
+			if block.Kind == chatDemoCode {
+				language, code = block.Language, block.Text
+				lengths[i] = len(code)
+			}
+		}
+	}
+	lines := make([][]string, len(steps))
+	if code != "" {
+		lines = modules.HighlightStream(ctx, code, language, lengths)
+	}
+	reply := chatDemoReply{ID: steps[0].State.Messages[sent+1].ID, Delay: steps[0].Delay}
+	for i, step := range steps {
+		reply.Steps = append(reply.Steps, ai.Step[chatDemoState]{
+			Delay: step.Delay,
+			State: chatDemoState{step.State.Messages[sent+1], step.State.Busy(), lines[i]},
+		})
+	}
+	return reply
+}
+
+type chatDemoBlockKind int
+
+const (
+	chatDemoParagraph chatDemoBlockKind = iota
+	chatDemoList
+	chatDemoCode
+)
+
+type chatDemoBlock struct {
+	Kind chatDemoBlockKind
+	Text string
+	// Items are the rows of a list.
+	Items []string
+	// Language is the info of a code fence.
+	Language string
+}
+
+// chatDemoBlocks splits the reply so far into the blocks Streamdown renders.
+func chatDemoBlocks(text string) []chatDemoBlock {
+	var blocks []chatDemoBlock
+	for _, source := range strings.Split(text, "\n\n") {
+		if fence, ok := strings.CutPrefix(source, "```"); ok {
+			language, code, _ := strings.Cut(fence, "\n")
+			code, _, closed := strings.Cut(code, "\n```")
+			code = strings.TrimSuffix(code, "\n")
+			// Streamdown drops a single space at the end.
+			if !closed {
+				code = strings.TrimSuffix(code, " ")
+			}
+			blocks = append(blocks, chatDemoBlock{Kind: chatDemoCode, Language: language, Text: code})
+			continue
+		}
+		source = strings.TrimSpace(source)
+		if source == "" {
+			continue
+		}
+		items, ok := strings.CutPrefix(source+" ", "- ")
+		if !ok {
+			blocks = append(blocks, chatDemoBlock{Text: source})
+			continue
+		}
+		// A lone dash under a row could still become a heading's underline:
+		// Streamdown keeps it as text behind a zero width space.
+		items = strings.TrimSpace(items)
+		if row, ok := strings.CutSuffix(items, "\n-"); ok {
+			items = row + "\n-\u200b"
+		}
+		blocks = append(blocks, chatDemoBlock{Kind: chatDemoList, Items: strings.Split(items, "\n- ")})
+	}
+	return blocks
+}
+
+templ chatDemoInline(text string) {
+	for i, part := range strings.Split(text, "`") {
+		if i%2 == 1 {
+			<code class="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]">{ part }</code>
+		} else {
+			for j, part := range strings.Split(part, "**") {
+				if j%2 == 1 {
+					<span class="font-semibold" data-streamdown="strong">{ part }</span>
+				} else {
+					{ part }
+				}
+			}
+		}
+	}
+}
+
+// chatDemoMarkdown is what the site's Markdown (Streamdown) renders for the
+// reply so far.
+templ chatDemoMarkdown(text string, lines []string) {
+	<div class="space-y-4 whitespace-normal [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 cn-markdown w-full min-w-0 overflow-hidden">
+		for _, block := range chatDemoBlocks(text) {
+			switch block.Kind {
+				case chatDemoCode:
+					@codeblock.CodeBlock() {
+						@codeblock.Header() {
+							@codeblock.Title() {
+								{ block.Language }
+							}
+							@codeblock.Actions() {
+								@codeblock.CopyButton(codeblock.CopyButtonProps{Value: block.Text + "\n"})
+							}
+						}
+						@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+							for _, line := range lines {
+								@codeblock.Line() {
+									@templ.Raw(line)
+								}
+							}
+						}
+					}
+				case chatDemoList:
+					<ul class="list-inside list-disc whitespace-normal [li_&]:pl-6" data-streamdown="unordered-list">
+						for _, item := range block.Items {
+							<li class="py-1 [&>p]:inline" data-streamdown="list-item">
+								@chatDemoInline(item)
+							</li>
+						}
+					</ul>
+				default:
+					<p>
+						@chatDemoInline(block.Text)
+					</p>
+			}
+		}
+	</div>
+}
+
+templ chatDemoReasoning(id, text string, running bool) {
+	@trace.Collapsible(trace.CollapsibleProps{ID: id, Open: utils.Ptr(running)}) {
+		@trace.CollapsibleTrigger() {
+			@trace.Line(trace.LineProps{Status: utils.IfElse(running, trace.StatusRunning, "")}) {
+				@trace.Icon() {
+					if running {
+						@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+					} else {
+						@icon.CircleCheck()
+					}
+				}
+				@trace.Title() {
+					{ utils.IfElse(running, "Thinking", "Thought") }
+				}
+			}
+		}
+		@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+			{ text }
+		}
+	}
+}
+
+templ chatDemoTool(id string, part ai.Part, streaming bool) {
+	{{ command := part.Input.(chatDemoCommand).Command }}
+	if part.State == ai.StateOutputAvailable || part.State == ai.StateOutputError {
+		{{ failed := part.State == ai.StateOutputError }}
+		@trace.Collapsible(trace.CollapsibleProps{ID: id}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: utils.IfElse(failed, trace.StatusError, "")}) {
+					@trace.Icon() {
+						@icon.Terminal()
+					}
+					@trace.Title() {
+						{ utils.IfElse(failed, "Failed to run", "Ran") } { command }
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						if failed {
+							{ part.ErrorText }
+						} else {
+							{ part.Output.(chatDemoResult).Stdout }
+						}
+					}
+				}
+			}
+		}
+	} else {
+		@trace.Line(trace.LineProps{Status: utils.IfElse(streaming, trace.StatusRunning, trace.StatusError)}) {
+			@trace.Icon() {
+				@icon.Terminal()
+			}
+			@trace.Title() {
+				{ utils.IfElse(streaming, "Running", "Failed to run") } { command }
+			}
+		}
+	}
+}
+
+templ chatDemoReplyView(s chatDemoState) {
+	{{
+		text := ai.MessageText(s.Message)
+		var steps []ai.Part
+		for _, part := range s.Message.Parts {
+			if part.Type == "reasoning" || part.Type == "tool-runCommand" {
+				steps = append(steps, part)
+			}
+		}
+	}}
+	@message.Message() {
+		@message.Content(message.ContentProps{Class: "gap-3"}) {
+			if len(steps) > 0 {
+				@trace.Trace() {
+					for i, part := range steps {
+						{{ id := "chat-demo-" + s.Message.ID + "-" + strconv.Itoa(i) }}
+						if part.Type == "reasoning" {
+							@chatDemoReasoning(id, part.Text, part.State == ai.StateStreaming)
+						} else {
+							@chatDemoTool(id, part, s.Streaming)
+						}
+					}
+				}
+			}
+			if text != "" {
+				@chatDemoMarkdown(text, s.Lines)
+			}
+		}
+	}
+}
+
+templ chatDemoComposer(text string) {
+	<form class="w-full">
+		@inputgroup.InputGroup() {
+			@inputgroup.Textarea(inputgroup.TextareaProps{
+				Value:       text,
+				Placeholder: "Ask the agent...",
+				Class:       "min-h-14",
+				Attributes:  templ.Attributes{"aria-label": "Message"},
+			})
+			@inputgroup.Addon(inputgroup.AddonProps{Align: inputgroup.AlignBlockEnd, Class: "pt-1"}) {
+				@dropdownmenu.DropdownMenu() {
+					@inputgroup.Button(inputgroup.ButtonProps{
+						Size:       inputgroup.ButtonSizeIconSm,
+						Variant:    button.VariantOutline,
+						Attributes: utils.MergeAttributes(dropdownmenu.Trigger(ctx), templ.Attributes{"aria-label": "Add context"}),
+					}) {
+						@icon.Plus()
+					}
+					@dropdownmenu.Content(dropdownmenu.ContentProps{
+						Align: dropdownmenu.AlignStart,
+						Side:  dropdownmenu.SideTop,
+						Class: "w-44",
+					}) {
+						@dropdownmenu.Item() {
+							@icon.Paperclip()
+							Add Photos & Files
+						}
+						@dropdownmenu.Separator()
+						@dropdownmenu.Item() {
+							@icon.Telescope()
+							Deep Research
+						}
+						@dropdownmenu.Item() {
+							@icon.Globe()
+							Web Search
+						}
+					}
+				}
+				@inputgroup.Button(inputgroup.ButtonProps{
+					Type:    button.TypeSubmit,
+					Variant: button.VariantDefault,
+					Size:    inputgroup.ButtonSizeIconSm,
+					Class:   "ml-auto",
+				}) {
+					@icon.ArrowUp()
+					<span class="sr-only">Send</span>
+				}
+			}
+		}
+	</form>
+}
+
+templ ChatDemo() {
+	{{
+		replies := []chatDemoReply{}
+		turns := []chatDemoTurn{}
+		for i, m := range chatDemoChat.Get() {
+			turn := chatDemoTurn{ID: m.ID, Role: m.Role, Text: ai.MessageText(m)}
+			if m.Role == ai.RoleAssistant {
+				reply := chatDemoStream(ctx, chatDemoChat, i-1)
+				replies = append(replies, reply)
+				turn.Delay = reply.Delay
+			}
+			turns = append(turns, turn)
+		}
+		fallback := chatDemoStream(ctx, chatDemoFallback, 0)
+		fallback.ID = "fallback"
+		replies = append(replies, fallback)
+	}}
+	<div class="relative flex w-full flex-col gap-4 [[data-slot=preview]:has(&)]:bg-background [[data-slot=preview]:has(&)>div]:p-0!">
+		<div class="flex h-200 w-full flex-col gap-4">
+			<div class="flex items-start justify-between gap-4 p-8 pb-4">
+				<div class="flex flex-col gap-1">
+					<div class="font-medium">New Thread</div>
+					<div class="text-sm text-muted-foreground">
+						Ask the agent to change your code.
+					</div>
+				</div>
+				@tooltip.Tooltip() {
+					@button.Button(button.Props{
+						Variant:    button.VariantOutline,
+						Size:       button.SizeIcon,
+						Type:       button.TypeButton,
+						Attributes: utils.MergeAttributes(tooltip.Trigger(ctx), templ.Attributes{"aria-label": "Reset conversation"}),
+					}) {
+						@icon.RotateCw()
+					}
+					@tooltip.Content() {
+						<p>Reset</p>
+					}
+				}
+			</div>
+			<div class="min-h-0 flex-1">
+				@empty.Empty(empty.Props{Class: "h-full"}) {
+					@empty.Header() {
+						@empty.Media(empty.MediaProps{Variant: empty.MediaVariantIcon}) {
+							@icon.MessageCircleDashed()
+						}
+						@empty.Title() {
+							What should we build?
+						}
+						@empty.Description() {
+							The agent can read your code, run commands and make changes. Press send to start.
+						}
+					}
+				}
+			</div>
+			<div class="p-8 pt-0">
+				@chatDemoComposer(turns[0].Text)
+			</div>
+		</div>
+		@ai.Runtime()
+		<template>
+			@messagescroller.Provider() {
+				@messagescroller.MessageScroller() {
+					@messagescroller.Viewport() {
+						@messagescroller.Content(messagescroller.ContentProps{
+							Class:      "gap-6 px-8 py-0",
+							Attributes: templ.Attributes{"aria-busy": "false"},
+						})
+					}
+					@messagescroller.Button()
+				}
+			}
+		</template>
+		<template>
+			@messagescroller.Item(messagescroller.ItemProps{MessageID: string(ai.RoleUser), ScrollAnchor: true}) {
+				@message.Message(message.Props{Align: message.AlignEnd}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content()
+						}
+					}
+				}
+			}
+		</template>
+		for _, reply := range replies {
+			<template>
+				@messagescroller.Item(messagescroller.ItemProps{MessageID: reply.ID}) {
+					@ai.Demo(ai.DemoProps[chatDemoState]{
+						ID:      "chat-demo-" + reply.ID,
+						Initial: reply.Steps[0].State,
+						View:    chatDemoReplyView,
+						Update: func(chatDemoState, string) []ai.Step[chatDemoState] {
+							return reply.Steps[1:]
+						},
+						Play: "reply",
+					})
+				}
+			</template>
+		}
+	</div>
+	@chatDemoScript(turns, fallback.Delay)
+}
+
+// chatDemoScript is upstream's useChat with the scripted transport, for what
+// the page around the replies shows.
+templ chatDemoScript(turns []chatDemoTurn, fallbackDelay int) {
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			const root = document.currentScript.previousElementSibling;
+			const turns = {{ turns }};
+			const fallback = { id: "fallback", delay: {{ fallbackDelay }} };
+			const rows = {};
+			const [scroller, ...items] = [...root.querySelectorAll(":scope > template")].map((t) => t.content.firstElementChild);
+			for (const item of items) rows[item.getAttribute("data-message-id")] = item;
+			const empty = root.querySelector('[data-slot="empty"]');
+			const stage = empty.parentElement;
+			const reset = root.querySelector('[aria-label="Reset conversation"]');
+			const form = root.querySelector("form");
+			const input = form.querySelector("textarea");
+			const send = form.querySelector('[type="submit"]');
+
+			let draft = null;
+			let busy = false;
+			let sent = 0;
+			// The ids in the thread and the text of its last message.
+			const ids = new Set();
+			let last = null;
+
+			// The scripted turns after the thread, found by id or, before the
+			// first scripted one, by the text of the message.
+			function upcoming(role) {
+				let latest = turns.findLastIndex((turn) => ids.has(turn.id));
+				if (latest < 0) latest = turns.findIndex((turn) => turn.role === "user" && turn.text === last);
+				return turns.slice(latest + 1).find((turn) => turn.role === role);
+			}
+			function disable(button, disabled) {
+				button.disabled = disabled;
+				button.toggleAttribute("data-disabled", disabled);
+			}
+			function render() {
+				const text = draft ?? upcoming("user")?.text ?? "";
+				if (input.value !== text) input.value = text;
+				input.defaultValue = text;
+				disable(send, busy || !text.trim());
+				disable(reset, busy);
+				root.querySelector('[data-slot="message-scroller-content"]')?.setAttribute("aria-busy", String(busy));
+			}
+			function append(row, id) {
+				const item = row.cloneNode(true);
+				item.setAttribute("data-message-id", id);
+				root.querySelector('[data-slot="message-scroller-content"]').lastElementChild.before(item);
+				ids.add(id);
+				return item;
+			}
+
+			// The browser brings a typed text back with the page, but not the state.
+			window.addEventListener("pageshow", () => (input.value = input.defaultValue), { once: true });
+			input.addEventListener("input", () => {
+				// React has no change when the value is the rendered one.
+				if (input.value === input.defaultValue) return;
+				draft = input.value;
+				render();
+			});
+			input.addEventListener("keydown", (e) => {
+				if (e.key !== "Enter" || e.shiftKey) return;
+				e.preventDefault();
+				form.requestSubmit();
+			});
+			form.addEventListener("submit", (e) => {
+				e.preventDefault();
+				if (send.disabled) return;
+				sent += 1;
+				const scripted = draft === null && upcoming("user");
+				last = scripted ? scripted.text : draft.trim();
+				if (empty.isConnected) stage.replaceChildren(scroller.cloneNode(true));
+				const item = append(rows.user, scripted ? scripted.id : "sent-" + sent);
+				item.querySelector('[data-slot="bubble-content"]').textContent = last;
+				// lib/message-animations.ts slide-up.
+				if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+					item.animate([{ opacity: 0, transform: "translateY(10px)" }, {}], { duration: 260, easing: "cubic-bezier(0.16,1,0.3,1)" });
+				}
+				draft = null;
+				busy = true;
+				const reply = upcoming("assistant") ?? fallback;
+				render();
+				setTimeout(() => {
+					append(rows[reply.id], reply === fallback ? "fallback-" + sent : reply.id);
+					render();
+				}, reply.delay);
+			});
+			root.addEventListener("ai-demo-end", () => {
+				busy = false;
+				render();
+			});
+			reset.addEventListener("click", () => {
+				ids.clear();
+				last = null;
+				draft = null;
+				stage.replaceChildren(empty);
+				render();
+			});
+		})();
+	</script>
+}

@@ -1,0 +1,91 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+const codeblockShowMoreScrollCode = `package components
+
+import (
+	"example.com/app/llm"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/input"
+)
+
+` + `templ Chat(messages []llm.Message, status llm.Status) {
+	<div id="chat" class="flex flex-col gap-4">
+		for _, message := range messages {
+			<div id={ message.ID }>
+				for _, part := range message.Parts {
+					if part.Type == "text" {
+						<p>{ part.Text }</p>
+					}
+				}
+			</div>
+		}
+		<form hx-post="/chat" hx-target="#chat" hx-swap="outerHTML">
+			@input.Input(input.Props{
+				Name:        "text",
+				Placeholder: "Ask anything",
+				Required:    true,
+			})
+			@button.Button(button.Props{
+				Type:     button.TypeSubmit,
+				Disabled: status != llm.StatusReady,
+			}) {
+				Send
+			}
+		</form>
+	</div>
+}`
+
+templ CodeBlockShowMoreScroll() {
+	{{ id := utils.RandomID() }}
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					components/chat.templ
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeblockShowMoreScrollCode})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{ID: id, LineNumbers: true, Class: "max-h-64 scroll-fade-y overflow-y-hidden"}) {
+				for _, line := range modules.HighlightCode(ctx, codeblockShowMoreScrollCode, "templ") {
+					@codeblock.Line() {
+						@templ.Raw(line)
+					}
+				}
+			}
+			@codeblock.Footer(codeblock.FooterProps{Class: "justify-center"}) {
+				@button.Button(button.Props{
+					Variant:    button.VariantGhost,
+					Size:       button.SizeXs,
+					Attributes: templ.Attributes{"aria-expanded": "false", "aria-controls": id},
+				}) {
+					@icon.ChevronDown(icon.Props{Class: "transition-transform in-aria-expanded:rotate-180"})
+					Show more
+				}
+			}
+		}
+	</div>
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			const button = document.currentScript.previousElementSibling.querySelector("[aria-expanded]");
+			const content = document.getElementById(button.getAttribute("aria-controls"));
+			button.addEventListener("click", () => {
+				const expanded = button.getAttribute("aria-expanded") !== "true";
+				button.setAttribute("aria-expanded", expanded);
+				button.lastChild.textContent = expanded ? "Show less" : "Show more";
+				content.classList.toggle("max-h-64", !expanded);
+				content.classList.toggle("max-h-96", expanded);
+				content.classList.toggle("overflow-y-hidden", !expanded);
+			});
+		})();
+	</script>
+}

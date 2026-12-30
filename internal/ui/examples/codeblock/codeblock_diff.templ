@@ -1,0 +1,47 @@
+package codeblock
+
+import (
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+)
+
+const codeBlockDiffPatch = ` templ Greeting(name string) {
+-	<p>Hello, { name }</p>
++	<p class="text-sm font-medium text-muted-foreground">
++		Hello, { name }!
++	</p>
+ }`
+
+func codeBlockDiffVariant(line string) codeblock.LineVariant {
+	switch line[0] {
+	case '+':
+		return codeblock.LineVariantAdded
+	case '-':
+		return codeblock.LineVariantRemoved
+	default:
+		return codeblock.LineVariantDefault
+	}
+}
+
+templ CodeBlockDiff() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					components/greeting.templ
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockDiffPatch})
+				}
+			}
+			@codeblock.Content() {
+				for _, line := range strings.Split(codeBlockDiffPatch, "\n") {
+					@codeblock.Line(codeblock.LineProps{Variant: codeBlockDiffVariant(line)}) {
+						{ line[1:] }
+					}
+				}
+			}
+		}
+	</div>
+}

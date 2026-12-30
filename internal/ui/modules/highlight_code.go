@@ -73,7 +73,9 @@ func highlightCode(ctx context.Context, code, language string, steps []int) high
 			return out
 		}
 	}
-	if os.Getenv("GO_ENV") != "production" || os.Getenv("SHIKI_URL") != "" {
+	if language == "text" {
+		// Not a language of the highlighter: plain lines, like shadcn's.
+	} else if os.Getenv("GO_ENV") != "production" || os.Getenv("SHIKI_URL") != "" {
 		raw, err := requestLines(ctx, code, language, cuts)
 		if err == nil {
 			if out, ok := decode(raw); ok {

@@ -1,0 +1,195 @@
+package terminal
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type terminalDemoCommand struct{ Command string }
+
+type terminalDemoResult struct{ ExitCode int }
+
+var terminalDemoCommands = []struct {
+	command string
+	output  []string
+}{
+	{"task lint", []string{"task: [lint] golangci-lint run", "0 issues."}},
+	{"task test", []string{
+		"task: [templ] templ generate",
+		"(✓) Complete [ updates=2 duration=38ms ]",
+		"",
+		"task: [test] gotestsum ./...",
+		"✓  internal/ai (41ms)",
+		"✓  components/chat (212ms)",
+		"",
+		"DONE 15 tests in 0.253s",
+	}},
+	{"task build", []string{
+		"task: [css] tailwindcss -i app.css",
+		"≈ tailwindcss v4.1.18",
+		"",
+		"Done in 212ms",
+		"",
+		"task: [templ] templ generate",
+		"(✓) Complete [ updates=2 duration=41ms ]",
+		"",
+		"task: [build] go build -v ./cmd/chat",
+		"github.com/acme/chat/components",
+		"github.com/acme/chat/cmd/chat",
+	}},
+}
+
+var terminalDemoChat = ai.CreateChat().
+	User("Run the checks, then build the app.").
+	Assistant(func(w *ai.Writer) {
+		for _, c := range terminalDemoCommands {
+			tool := w.Tool("runCommand", ai.ToolOptions{Input: terminalDemoCommand{c.command}})
+			// The tool streams its output as a data part named after the command.
+			for i := range c.output {
+				w.Data("terminal", strings.Join(c.output[:i+1], "\n"), ai.DataOptions{ID: c.command}).Sleep(200)
+			}
+			tool.Output(terminalDemoResult{0})
+		}
+		w.Text("Lint and tests pass, and the build compiled the server.")
+	})
+
+// terminalDemoState is the chat and whether its reply was streamed: the rows
+// of a streamed reply open and close on their own.
+type terminalDemoState struct {
+	ai.State
+	Streamed bool
+}
+
+templ TerminalDemo() {
+	@ai.Demo(ai.DemoProps[terminalDemoState]{
+		ID:      "terminal-demo",
+		Initial: terminalDemoState{State: ai.State{Messages: terminalDemoChat.Get(), Status: ai.StatusReady}},
+		View:    terminalDemoView,
+		Update: func(terminalDemoState, string) []ai.Step[terminalDemoState] {
+			var steps []ai.Step[terminalDemoState]
+			for _, step := range terminalDemoChat.Send(ai.State{}, terminalDemoChat.Get(1)[0], 20) {
+				steps = append(steps, ai.Step[terminalDemoState]{Delay: step.Delay, State: terminalDemoState{step.State, true}})
+			}
+			return steps
+		},
+	})
+}
+
+func terminalDemoTitle(part ai.Part, running bool) string {
+	command := part.Input.(terminalDemoCommand).Command
+	if part.State == ai.StateOutputAvailable {
+		if code := part.Output.(terminalDemoResult).ExitCode; code != 0 {
+			return fmt.Sprintf("%s exited with code %d", command, code)
+		}
+		return "Ran " + command
+	}
+	return utils.IfElse(running, "Running ", "Failed to run ") + command
+}
+
+func terminalDemoOutput(m ai.Message, command string) string {
+	for _, part := range m.Parts {
+		if part.Type == "data-terminal" && part.ID == command {
+			return part.Data.(string)
+		}
+	}
+	return ""
+}
+
+func terminalDemoStatus(part ai.Part, running bool) trace.Status {
+	switch {
+	case running:
+		return trace.StatusRunning
+	case part.State != ai.StateOutputAvailable || part.Output.(terminalDemoResult).ExitCode != 0:
+		return trace.StatusError
+	default:
+		return ""
+	}
+}
+
+templ terminalDemoRow(part ai.Part, output string, running, open bool) {
+	@trace.Collapsible(trace.CollapsibleProps{ID: "terminal-demo-" + part.ToolCallID, Open: &open}) {
+		@trace.CollapsibleTrigger() {
+			@trace.Line(trace.LineProps{Status: terminalDemoStatus(part, running)}) {
+				@trace.Icon() {
+					@icon.Terminal()
+				}
+				@trace.Title() {
+					{ terminalDemoTitle(part, running) }
+				}
+			}
+		}
+		@trace.CollapsibleContent() {
+			@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+				@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+					{ utils.IfElse(part.State == ai.StateOutputError, part.ErrorText, output) }
+				}
+			}
+		}
+	}
+}
+
+func terminalDemoTools(m ai.Message) []ai.Part {
+	var tools []ai.Part
+	for _, part := range m.Parts {
+		if part.Type == "tool-runCommand" {
+			tools = append(tools, part)
+		}
+	}
+	return tools
+}
+
+templ terminalDemoView(s terminalDemoState) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if tools := terminalDemoTools(m); len(tools) > 0 {
+							@trace.Trace() {
+								for index, part := range tools {
+									{{ output := terminalDemoOutput(m, part.Input.(terminalDemoCommand).Command) }}
+									{{ running := streaming && part.State == ai.StateInputAvailable }}
+									{{ open := utils.IfElse(s.Streamed, running && output != "", index == len(tools)-1) }}
+									@terminalDemoRow(part, output, running, open)
+								}
+							}
+						}
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

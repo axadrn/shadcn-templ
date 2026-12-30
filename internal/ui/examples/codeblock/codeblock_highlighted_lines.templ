@@ -1,0 +1,32 @@
+package codeblock
+
+import (
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+const codeBlockHighlightedLinesCode = `var config = site.Config{
+	Render: site.Render{
+		Streaming:       true,
+		ViewTransitions: true,
+	},
+	Images: site.Images{
+		Hosts: []string{"avatars.githubusercontent.com"},
+	},
+}`
+
+templ CodeBlockHighlightedLines() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+				for i, line := range strings.Split(codeBlockHighlightedLinesCode, "\n") {
+					@codeblock.Line(codeblock.LineProps{Variant: utils.IfElse(i == 2 || i == 3, codeblock.LineVariantHighlighted, codeblock.LineVariantDefault)}) {
+						{ line }
+					}
+				}
+			}
+		}
+	</div>
+}

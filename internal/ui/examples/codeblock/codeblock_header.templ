@@ -1,0 +1,32 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+)
+
+const codeBlockHeaderCommand = "go get github.com/axadrn/shadcn-templ/v2"
+
+const codeBlockHeaderOutput = "$ " + codeBlockHeaderCommand + `
+go: downloading github.com/a-h/templ v0.3.1100
+go: downloading github.com/Oudwins/tailwind-merge-go v0.2.2
+go: added github.com/a-h/templ v0.3.1100`
+
+templ CodeBlockHeader() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					@icon.Terminal()
+					@templ.Raw("Terminal")
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockHeaderCommand})
+				}
+			}
+			@codeblock.Content() {
+				{ codeBlockHeaderOutput }
+			}
+		}
+	</div>
+}

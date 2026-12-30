@@ -1,0 +1,175 @@
+package tool
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/item"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type toolApprovalCommand struct{ Command string }
+
+type toolApprovalResult struct{ Stdout string }
+
+var toolApprovalChat = ai.CreateChat().
+	User("Clean up the build folder.").
+	Sleep(600).
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning("The build output lives in dist. Deleting it cannot be undone, so I should ask before I run the command.")
+		w.Sleep(400)
+		w.Tool("runCommand", ai.ToolOptions{
+			Input:         toolApprovalCommand{"rm -rf dist"},
+			NeedsApproval: true,
+			Output:        toolApprovalResult{},
+		})
+	}).
+	Continue(func(w *ai.Writer, call ai.ToolCall) {
+		w.Sleep(600)
+		w.Text(utils.IfElse(call.Approved, "Removed the dist folder.", "Okay, I left the dist folder in place."))
+	})
+
+var toolApprovalInitial = ai.State{Messages: toolApprovalChat.Get(0), Status: ai.StatusReady}
+
+templ ToolApproval() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "tool-approval",
+		Initial: toolApprovalInitial,
+		View:    toolApprovalView,
+		Update:  toolApprovalUpdate,
+	})
+}
+
+func toolApprovalUpdate(s ai.State, action string) []ai.Step[ai.State] {
+	switch action {
+	case "send":
+		return toolApprovalChat.Send(s, *toolApprovalChat.Next(s.Messages), 20)
+	case "reset":
+		return []ai.Step[ai.State]{{State: toolApprovalInitial}}
+	}
+	for _, part := range s.Messages[len(s.Messages)-1].Parts {
+		if part.State == ai.StateApprovalRequested {
+			return toolApprovalChat.Respond(s, part.Approval.ID, action == "approve", 20)
+		}
+	}
+	return nil
+}
+
+templ toolApprovalReasoningLine(id, text string, running bool) {
+	@trace.Collapsible(trace.CollapsibleProps{ID: id, Open: utils.Ptr(running)}) {
+		@trace.CollapsibleTrigger() {
+			@trace.Line(trace.LineProps{Status: utils.IfElse(running, trace.StatusRunning, "")}) {
+				@trace.Icon() {
+					if running {
+						@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+					} else {
+						@icon.CircleCheck()
+					}
+				}
+				@trace.Title() {
+					{ utils.IfElse(running, "Thinking", "Thought") }
+				}
+			}
+		}
+		@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+			{ text }
+		}
+	}
+}
+
+// toolApprovalPrompt: a pending approval is a prompt, not activity, so it
+// sits outside Trace.
+templ toolApprovalPrompt(command string) {
+	@item.Item(item.Props{Variant: item.VariantOutline, Size: item.SizeSm}) {
+		@item.Media(item.MediaProps{Variant: item.MediaVariantIcon}) {
+			@icon.Terminal()
+		}
+		@item.Content() {
+			@item.Title() {
+				Run { command }?
+			}
+			@item.Description() {
+				The command runs in this project.
+			}
+		}
+		@item.Actions() {
+			@button.Button(button.Props{Size: button.SizeSm, Variant: button.VariantOutline, Attributes: ai.On("deny")}) {
+				Deny
+			}
+			@button.Button(button.Props{Size: button.SizeSm, Attributes: ai.On("approve")}) {
+				Approve
+			}
+		}
+	}
+}
+
+templ toolApprovalCall(part ai.Part) {
+	{{ denied := part.State == ai.StateOutputDenied || part.State == ai.StateApprovalResponded && !*part.Approval.Approved }}
+	{{ ran := part.State == ai.StateOutputAvailable }}
+	@trace.Trace(trace.Props{Attributes: ai.Key(part.ToolCallID)}) {
+		@trace.Line(trace.LineProps{Status: utils.IfElse(!denied && !ran, trace.StatusRunning, "")}) {
+			@trace.Icon() {
+				@icon.Terminal()
+			}
+			@trace.Title() {
+				{ utils.IfElse(denied, "Denied", utils.IfElse(ran, "Ran", "Running")) } { part.Input.(toolApprovalCommand).Command }
+			}
+		}
+	}
+}
+
+templ toolApprovalView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for _, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						for index, part := range m.Parts {
+							switch part.Type {
+								case "text":
+									<p>{ part.Text }</p>
+								case "reasoning":
+									{{ id := "tool-approval-" + strconv.Itoa(index) }}
+									@trace.Trace(trace.Props{Attributes: ai.Key(id)}) {
+										@toolApprovalReasoningLine(id, part.Text, part.State == ai.StateStreaming)
+									}
+								case "tool-runCommand":
+									if part.State == ai.StateApprovalRequested {
+										@toolApprovalPrompt(part.Input.(toolApprovalCommand).Command)
+									} else {
+										@toolApprovalCall(part)
+									}
+							}
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			{{ next := toolApprovalChat.Next(s.Messages) != nil }}
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On(utils.IfElse(next, "send", "reset")),
+			}) {
+				{ utils.IfElse(next, "Send message", "Reset") }
+			}
+		}
+	</div>
+}

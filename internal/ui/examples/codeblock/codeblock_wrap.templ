@@ -1,0 +1,22 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+)
+
+const codeBlockWrapOutput = `Error: The model "anthropic/claude-sonnet-4.5" returned an error: Request too large. The prompt is 212,431 tokens and the context window is 200,000 tokens. Remove some messages or summarize the conversation and try again.`
+
+templ CodeBlockWrap() {
+	<div class="flex w-full max-w-md flex-col gap-4">
+		@codeblock.CodeBlock() {
+			@codeblock.Content() {
+				{ codeBlockWrapOutput }
+			}
+		}
+		@codeblock.CodeBlock() {
+			@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+				{ codeBlockWrapOutput }
+			}
+		}
+	</div>
+}

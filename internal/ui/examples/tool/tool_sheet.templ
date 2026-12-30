@@ -1,0 +1,146 @@
+package tool
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/sheet"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type toolSheetInput struct{ Path string }
+
+type toolSheetFile struct{ Path, Content string }
+
+const toolSheetGoMod = `module acme-chat
+
+go 1.26.0
+
+require (
+	github.com/a-h/templ v0.3.1100
+	golang.org/x/net v0.57.0
+	golang.org/x/sync v0.22.0
+)`
+
+var toolSheetChat = ai.CreateChat().
+	User("Which templ version does this app use?").
+	Assistant(func(w *ai.Writer) {
+		w.Tool("readFile", ai.ToolOptions{Input: toolSheetInput{"go.mod"}}).
+			Sleep(900).
+			Output(toolSheetFile{"go.mod", toolSheetGoMod})
+		w.Text("It uses templ 0.3 with Go 1.26.")
+	})
+
+var toolSheetInitial = ai.State{Messages: toolSheetChat.Get(0), Status: ai.StatusReady}
+
+templ ToolSheet() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "tool-sheet",
+		Initial: toolSheetInitial,
+		View:    toolSheetView,
+		Update: func(s ai.State, action string) []ai.Step[ai.State] {
+			if action == "reset" {
+				return []ai.Step[ai.State]{{State: toolSheetInitial}}
+			}
+			return toolSheetChat.Send(s, *toolSheetChat.Next(s.Messages), 20)
+		},
+	})
+}
+
+templ toolSheetPart(part ai.Part, streaming bool) {
+	@trace.Trace(trace.Props{Attributes: ai.Key(part.ToolCallID)}) {
+		if part.State == ai.StateOutputAvailable {
+			{{ file := part.Output.(toolSheetFile) }}
+			@sheet.Sheet(sheet.Props{ID: "tool-sheet-" + part.ToolCallID}) {
+				<button { sheet.Trigger(ctx)... }>
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.FileText()
+						}
+						@trace.Title() {
+							Read { file.Path }
+						}
+						@trace.Icon() {
+							@icon.ChevronRight()
+						}
+					}
+				</button>
+				@sheet.Content() {
+					@sheet.Header() {
+						@sheet.Title(sheet.TitleProps{Class: "font-mono"}) {
+							{ file.Path }
+						}
+						@sheet.Description() {
+							{ strconv.Itoa(strings.Count(file.Content, "\n") + 1) } lines
+						}
+					}
+					@codeblock.CodeBlock(codeblock.Props{Class: "mx-6 mb-6 w-auto"}) {
+						@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+							{ file.Content }
+						}
+					}
+				}
+			}
+		} else {
+			{{ running := streaming && part.State == ai.StateInputAvailable }}
+			@trace.Line(trace.LineProps{Status: utils.IfElse(running, trace.StatusRunning, trace.StatusError)}) {
+				@trace.Icon() {
+					@icon.FileText()
+				}
+				@trace.Title() {
+					{ utils.IfElse(running, "Reading", "Failed to read") } { part.Input.(toolSheetInput).Path }
+				}
+			}
+		}
+	}
+}
+
+templ toolSheetView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						for _, part := range m.Parts {
+							switch part.Type {
+								case "text":
+									<p>{ part.Text }</p>
+								case "tool-readFile":
+									@toolSheetPart(part, streaming)
+							}
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			{{ next := toolSheetChat.Next(s.Messages) != nil }}
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On(utils.IfElse(next, "send", "reset")),
+			}) {
+				{ utils.IfElse(next, "Send message", "Reset") }
+			}
+		}
+	</div>
+}

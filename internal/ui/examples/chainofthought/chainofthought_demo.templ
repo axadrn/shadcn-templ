@@ -1,0 +1,248 @@
+package chainofthought
+
+import (
+	"fmt"
+
+	"github.com/axadrn/shadcn-templ/v2/components/badge"
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type chainOfThoughtDemoResult struct {
+	Title string
+	URL   string
+}
+
+var chainOfThoughtDemoChat = ai.CreateChat().
+	User("Why is the checkout deploy so slow?").
+	Assistant(func(w *ai.Writer) {
+		w.Tool("readBuildLog", ai.ToolOptions{Input: "dpl_8Kx2"}).
+			Sleep(900).
+			Output("install    41s\ncompile    38s\nimages   3m 52s")
+		w.Tool("searchWeb", ai.ToolOptions{Input: "go build image cache key"}).
+			Sleep(900).
+			Output([]chainOfThoughtDemoResult{
+				{"image package | pkg.go.dev", "https://pkg.go.dev/image"},
+				{"Build cache | pkg.go.dev", "https://pkg.go.dev/cmd/go#hdr-Build_and_test_caching"},
+			})
+		w.Tool("searchCode", ai.ToolOptions{Input: "cacheKey"}).
+			Sleep(900).
+			Output([]string{"Taskfile.yml", "cmd/optimize-images/main.go"})
+		w.Text("Image optimization takes almost four minutes because its cache key includes the commit hash. Key it on the image directory instead.")
+	})
+
+templ ChainOfThoughtDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "chain-of-thought-demo",
+		Initial: ai.State{Messages: chainOfThoughtDemoChat.Get(), Status: ai.StatusReady},
+		View:    chainOfThoughtDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return chainOfThoughtDemoChat.Send(ai.State{}, chainOfThoughtDemoChat.Get(1)[0], 20)
+		},
+	})
+}
+
+templ chainOfThoughtDemoLine(title string, status trace.Status) {
+	@trace.Line(trace.LineProps{Status: status}) {
+		@trace.Icon() {
+			switch status {
+				case trace.StatusRunning:
+					@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+				case trace.StatusError:
+					@icon.CircleAlert()
+				default:
+					@icon.CircleCheck()
+			}
+		}
+		@trace.Title() {
+			{ title }
+		}
+	}
+}
+
+func chainOfThoughtDemoStatus(part ai.Part, streaming bool) trace.Status {
+	switch {
+	case part.State == ai.StateOutputAvailable:
+		return ""
+	case part.State == ai.StateOutputError || !streaming:
+		return trace.StatusError
+	default:
+		return trace.StatusRunning
+	}
+}
+
+func chainOfThoughtDemoTitle(part ai.Part, status trace.Status) string {
+	verb := func(running, done, failed string) string {
+		switch status {
+		case trace.StatusRunning:
+			return running
+		case trace.StatusError:
+			return failed
+		default:
+			return done
+		}
+	}
+	switch part.Type {
+	case "tool-searchWeb":
+		return fmt.Sprintf("%s the web for %s", verb("Searching", "Searched", "Failed to search"), part.Input)
+	case "tool-readBuildLog":
+		return fmt.Sprintf("%s the build log for %s", verb("Reading", "Read", "Failed to read"), part.Input)
+	default:
+		return fmt.Sprintf("%s the code for %s", verb("Searching", "Searched", "Failed to search"), part.Input)
+	}
+}
+
+templ chainOfThoughtDemoStep(part ai.Part, streaming bool) {
+	{{ status := chainOfThoughtDemoStatus(part, streaming) }}
+	{{ title := chainOfThoughtDemoTitle(part, status) }}
+	if part.State == ai.StateOutputAvailable || part.State == ai.StateOutputError {
+		@trace.Collapsible(trace.CollapsibleProps{
+			ID:          "chain-of-thought-demo-" + part.ToolCallID,
+			DefaultOpen: part.Type == "tool-readBuildLog",
+		}) {
+			@trace.CollapsibleTrigger() {
+				@chainOfThoughtDemoLine(title, status)
+			}
+			@trace.CollapsibleContent() {
+				@chainOfThoughtDemoOutput(part)
+			}
+		}
+	} else {
+		@chainOfThoughtDemoLine(title, status)
+	}
+}
+
+templ chainOfThoughtDemoOutput(part ai.Part) {
+	if part.State == ai.StateOutputError {
+		@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm, Variant: codeblock.VariantDestructive}) {
+			@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+				{ part.ErrorText }
+			}
+		}
+	} else {
+		switch output := part.Output.(type) {
+			case []chainOfThoughtDemoResult:
+				@trace.Trace() {
+					for _, result := range output {
+						<a href={ templ.SafeURL(result.URL) } target="_blank" rel="noreferrer">
+							@trace.Line() {
+								@trace.Icon() {
+									@icon.Globe()
+								}
+								@trace.Title() {
+									{ result.Title }<span class="sr-only">{ " (opens in a new tab)" }</span>
+								}
+								@trace.Icon() {
+									@icon.ArrowUpRight()
+								}
+							}
+						</a>
+					}
+				}
+			case string:
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						{ output }
+					}
+				}
+			case []string:
+				<div class="flex flex-wrap gap-1.5">
+					for _, file := range output {
+						@badge.Badge(badge.Props{Variant: badge.VariantSecondary, Class: "font-mono"}) {
+							{ file }
+						}
+					}
+				</div>
+		}
+	}
+}
+
+func chainOfThoughtDemoSummary(steps []ai.Part, running bool) (string, trace.Status) {
+	if running {
+		return "Researching", trace.StatusRunning
+	}
+	failed := 0
+	for _, part := range steps {
+		if part.State == ai.StateOutputError {
+			failed++
+		}
+	}
+	if failed > 0 {
+		return fmt.Sprintf("Researched in %d steps, %d failed", len(steps), failed), trace.StatusError
+	}
+	return fmt.Sprintf("Researched in %d steps", len(steps)), ""
+}
+
+templ chainOfThoughtDemoTrace(steps []ai.Part, streaming, answering bool) {
+	{{ running := streaming && !answering }}
+	{{ title, status := chainOfThoughtDemoSummary(steps, running) }}
+	@trace.Trace() {
+		@trace.Collapsible(trace.CollapsibleProps{ID: "chain-of-thought-demo-steps", Open: utils.Ptr(running)}) {
+			@trace.CollapsibleTrigger() {
+				@chainOfThoughtDemoLine(title, status)
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					for _, part := range steps {
+						@chainOfThoughtDemoStep(part, streaming)
+					}
+				}
+			}
+		}
+	}
+}
+
+templ chainOfThoughtDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{
+					streaming := s.Busy() && i == len(s.Messages)-1
+					text := ai.MessageText(m)
+					var steps []ai.Part
+					for _, part := range m.Parts {
+						if part.Type != "text" {
+							steps = append(steps, part)
+						}
+					}
+				}}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if len(steps) > 0 {
+							@chainOfThoughtDemoTrace(steps, streaming, text != "")
+						}
+						if text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

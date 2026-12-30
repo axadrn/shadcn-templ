@@ -1,0 +1,37 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ TraceLink() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		<a href="#link">
+			@trace.Line() {
+				@trace.Icon() {
+					@icon.FileText()
+				}
+				@trace.Title() {
+					Read internal/service/docs.go
+				}
+				@trace.Icon() {
+					@icon.ChevronRight()
+				}
+			}
+		</a>
+		<a href="https://docs.astro.build/en/install-and-setup/" target="_blank" rel="noreferrer">
+			@trace.Line() {
+				@trace.Icon() {
+					@icon.Globe()
+				}
+				@trace.Title() {
+					Install Astro | docs.astro.build<span class="sr-only">{ " (opens in a new tab)" }</span>
+				}
+				@trace.Icon() {
+					@icon.ArrowUpRight()
+				}
+			}
+		</a>
+	}
+}

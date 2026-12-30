@@ -1,0 +1,19 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ TraceStatic() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Line() {
+			@trace.Icon() {
+				@icon.GitBranch()
+			}
+			@trace.Title() {
+				Created branch fix/frozen-lockfile
+			}
+		}
+	}
+}

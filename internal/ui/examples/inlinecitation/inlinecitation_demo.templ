@@ -1,0 +1,114 @@
+package inlinecitation
+
+import (
+	"net/url"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/hovercard"
+)
+
+type inlineCitationDemoSource struct {
+	id, url, title, description string
+}
+
+var (
+	inlineCitationDemoStreaming = inlineCitationDemoSource{
+		id:          "streaming",
+		url:         "https://templ.guide/server-side-rendering/streaming",
+		title:       "HTTP Streaming",
+		description: "How a templ handler streams a page to the browser.",
+	}
+	inlineCitationDemoFlush = inlineCitationDemoSource{
+		id:          "flush",
+		url:         "https://pkg.go.dev/github.com/a-h/templ#Flush",
+		title:       "templ.Flush",
+		description: "Send what its children rendered to the browser right away.",
+	}
+	inlineCitationDemoComponents = inlineCitationDemoSource{
+		id:          "components",
+		url:         "https://templ.guide/core-concepts/components",
+		title:       "Components",
+		description: "Components that compile to Go and render on the server.",
+	}
+	inlineCitationDemoHandler = inlineCitationDemoSource{
+		id:          "handler",
+		url:         "https://pkg.go.dev/github.com/a-h/templ#WithStreaming",
+		title:       "templ.WithStreaming",
+		description: "Stream the response of a handler instead of buffering it.",
+	}
+	inlineCitationDemoChunked = inlineCitationDemoSource{
+		id:          "chunked",
+		url:         "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+		title:       "Transfer-Encoding",
+		description: "Send a response as a series of chunks.",
+	}
+)
+
+func (s inlineCitationDemoSource) host() string {
+	u, err := url.Parse(s.url)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimPrefix(u.Hostname(), "www.")
+}
+
+func (s inlineCitationDemoSource) card() hovercard.Props {
+	return hovercard.Props{ID: "inline-citation-demo-" + s.id, Delay: 10, CloseDelay: 100}
+}
+
+templ inlineCitationDemoTrigger(source inlineCitationDemoSource) {
+	@hovercard.HoverCard(source.card()) {
+		@button.Button(button.Props{
+			Variant:    button.VariantSecondary,
+			Size:       button.SizeXs,
+			Attributes: hovercard.Trigger(ctx),
+		}) {
+			{ source.host() }
+		}
+	}
+}
+
+// inlineCitationDemoCards holds the cards of a paragraph's triggers: a <p>
+// cannot contain their markup.
+templ inlineCitationDemoCards(sources ...inlineCitationDemoSource) {
+	for _, source := range sources {
+		@hovercard.HoverCard(source.card()) {
+			@hovercard.Content(hovercard.ContentProps{Class: "flex w-64 flex-col gap-1"}) {
+				<div class="font-medium">{ source.title }</div>
+				<p class="text-muted-foreground">{ source.description }</p>
+				<a href={ templ.SafeURL(source.url) } target="_blank" rel="noreferrer" class="text-xs text-muted-foreground underline-offset-4 hover:underline">
+					{ source.host() }<span class="sr-only">{ " (opens in a new tab)" }</span>
+				</a>
+			}
+		}
+	}
+}
+
+templ InlineCitationDemo() {
+	<div class="mx-auto flex max-w-sm flex-col gap-3 py-6 text-sm leading-relaxed">
+		<p>
+			templ streams a page in chunks, so the layout shows up before every query finishes.{ " " }
+			@inlineCitationDemoTrigger(inlineCitationDemoStreaming)
+		</p>
+		<p>
+			Wrap the fallback of a slow part of the page in templ.Flush and the browser shows it first. When the data resolves, the finished HTML streams into the same response and replaces the fallback, with no extra request from the browser.{ " " }
+			@inlineCitationDemoTrigger(inlineCitationDemoFlush)
+			templ components help here, because their code never ships to the browser.{ " " }
+			@inlineCitationDemoTrigger(inlineCitationDemoComponents)
+		</p>
+		<p>
+			The WithStreaming option turns this on for a whole handler.{ " " }
+			@inlineCitationDemoTrigger(inlineCitationDemoHandler)
+			It all runs over chunked transfer encoding, so there is nothing extra to set up.{ " " }
+			@inlineCitationDemoTrigger(inlineCitationDemoChunked)
+		</p>
+		@inlineCitationDemoCards(
+			inlineCitationDemoStreaming,
+			inlineCitationDemoFlush,
+			inlineCitationDemoComponents,
+			inlineCitationDemoHandler,
+			inlineCitationDemoChunked,
+		)
+	</div>
+}

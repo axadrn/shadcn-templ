@@ -1,0 +1,57 @@
+package plan
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+var planDescriptionSteps = []string{
+	"Add a dark variant to the theme tokens",
+	"Read the theme from a cookie on the server",
+	"Add a toggle to the settings page",
+	"Check contrast on the charts",
+}
+
+templ PlanDescription() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.Route()
+					}
+					@trace.Title() {
+						Plan: add dark mode
+					}
+					@trace.Description() {
+						1 of { strconv.Itoa(len(planDescriptionSteps)) } done
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "flex flex-col gap-3"}) {
+				<p>
+					Store the theme in a cookie so the server renders the right one and the page does not flash on load.
+				</p>
+				@trace.Trace() {
+					for index, step := range planDescriptionSteps {
+						@trace.Line(trace.LineProps{Status: utils.IfElse(index > 0, trace.StatusPending, "")}) {
+							@trace.Icon() {
+								if index == 0 {
+									@icon.CircleCheck()
+								} else {
+									@icon.Circle()
+								}
+							}
+							@trace.Title() {
+								{ step }
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

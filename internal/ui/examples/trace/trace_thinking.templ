@@ -1,0 +1,136 @@
+package trace
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+var traceThinkingChat = ai.CreateChat().
+	User("Why is the checkout deploy so slow?").
+	Assistant(func(w *ai.Writer) {
+		w.Reasoning(
+			"The build log shows install and compile finish in under a minute. Image optimization takes almost four, and it reruns on every deploy because the cache key includes the commit hash.",
+			ai.TextOptions{Delay: utils.Ptr(60)},
+		)
+		w.Sleep(400)
+		w.Text("Image optimization is the bottleneck. Key its cache on the lockfile and the image directory instead of the commit hash.")
+	})
+
+var traceThinkingInitial = ai.State{Messages: traceThinkingChat.Get(0), Status: ai.StatusReady}
+
+type traceThinkingRun struct {
+	trace bool
+	parts []ai.Part
+}
+
+// traceThinkingRuns groups the parts into runs of reasoning and of text.
+func traceThinkingRuns(parts []ai.Part) []traceThinkingRun {
+	var runs []traceThinkingRun
+	for _, part := range parts {
+		isTrace := part.Type == "reasoning"
+		if !isTrace && part.Type != "text" {
+			continue
+		}
+		if last := len(runs) - 1; last >= 0 && runs[last].trace == isTrace {
+			runs[last].parts = append(runs[last].parts, part)
+		} else {
+			runs = append(runs, traceThinkingRun{trace: isTrace, parts: []ai.Part{part}})
+		}
+	}
+	return runs
+}
+
+templ TraceThinking() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "trace-thinking",
+		Initial: traceThinkingInitial,
+		View:    traceThinkingView,
+		Update: func(s ai.State, action string) []ai.Step[ai.State] {
+			if action == "reset" {
+				return []ai.Step[ai.State]{{State: traceThinkingInitial}}
+			}
+			return traceThinkingChat.Send(s, *traceThinkingChat.Next(s.Messages), 20)
+		},
+	})
+}
+
+templ traceThinkingLine(running bool) {
+	@trace.Line(trace.LineProps{Status: utils.IfElse(running, trace.StatusRunning, "")}) {
+		@trace.Icon() {
+			@icon.Brain()
+		}
+		@trace.Title() {
+			{ utils.IfElse(running, "Thinking", "Thought") }
+		}
+	}
+}
+
+templ traceThinkingRow(id, text string, running bool) {
+	if text == "" {
+		@traceThinkingLine(running)
+	} else {
+		@trace.Collapsible(trace.CollapsibleProps{ID: id, Open: utils.Ptr(running)}) {
+			@trace.CollapsibleTrigger() {
+				@traceThinkingLine(running)
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+				{ text }
+			}
+		}
+	}
+}
+
+templ traceThinkingView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ live := s.Status == ai.StatusStreaming && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						for runIndex, run := range traceThinkingRuns(m.Parts) {
+							if run.trace {
+								@trace.Trace() {
+									for index, part := range run.parts {
+										@traceThinkingRow("trace-thinking-"+strconv.Itoa(runIndex)+"-"+strconv.Itoa(index), part.Text, live && part.State == ai.StateStreaming)
+									}
+								}
+							} else {
+								for _, part := range run.parts {
+									<p>{ part.Text }</p>
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			{{ next := traceThinkingChat.Next(s.Messages) }}
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On(utils.IfElse(next != nil, "send", "reset")),
+			}) {
+				{ utils.IfElse(next != nil, "Send message", "Reset") }
+			}
+		}
+	</div>
+}

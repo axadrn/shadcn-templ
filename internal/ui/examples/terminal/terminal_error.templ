@@ -1,0 +1,52 @@
+package terminal
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+const terminalErrorOutput = `task: [lint] templ fmt -fail .
+task: [lint] golangci-lint run
+
+internal/api/chat.go
+  14:7  error  declared and not used: model  typecheck
+
+internal/chat/stream.go
+  42:5  error  Error return value of w.Flush is not checked, so a client that hung up goes unnoticed  errcheck
+
+✖ 2 issues (errcheck: 1, typecheck: 1)
+
+task: Failed to run task "lint": exit status 1`
+
+templ TerminalError() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Line() {
+			@trace.Icon() {
+				@icon.Terminal()
+			}
+			@trace.Title() {
+				Ran go mod download
+			}
+		}
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+					@trace.Icon() {
+						@icon.Terminal()
+					}
+					@trace.Title() {
+						task lint exited with code 1
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+					@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+						{ terminalErrorOutput }
+					}
+				}
+			}
+		}
+	}
+}

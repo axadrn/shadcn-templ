@@ -1,0 +1,59 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+const codeBlockTraceOutput = `$ node --version
+v24.18.0`
+
+const codeBlockTraceError = `$ pnpm dev
+Error: listen EADDRINUSE: address already in use :::3000
+    at Server.setupListenHandle [as _listen2] (node:net:1908:16)`
+
+templ CodeBlockTrace() {
+	<div class="w-full max-w-md">
+		@trace.Trace() {
+			@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+				@trace.CollapsibleTrigger() {
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.Terminal()
+						}
+						@trace.Title() {
+							Ran node --version
+						}
+					}
+				}
+				@trace.CollapsibleContent() {
+					@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+						@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+							{ codeBlockTraceOutput }
+						}
+					}
+				}
+			}
+			@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+				@trace.CollapsibleTrigger() {
+					@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+						@trace.Icon() {
+							@icon.Terminal()
+						}
+						@trace.Title() {
+							Failed to run pnpm dev
+						}
+					}
+				}
+				@trace.CollapsibleContent() {
+					@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm, Variant: codeblock.VariantDestructive}) {
+						@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+							{ codeBlockTraceError }
+						}
+					}
+				}
+			}
+		}
+	</div>
+}

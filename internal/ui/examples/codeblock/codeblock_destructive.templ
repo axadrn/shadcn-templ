@@ -1,0 +1,27 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+)
+
+const codeBlockDestructiveError = `panic: runtime error: index out of range [3] with length 3
+    chat.MessageList (components/message_list.templ:18)
+    templ.ComponentFunc.Render (github.com/a-h/templ/runtime.go)`
+
+templ CodeBlockDestructive() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock(codeblock.Props{Variant: codeblock.VariantDestructive}) {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					Error
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockDestructiveError})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+				{ codeBlockDestructiveError }
+			}
+		}
+	</div>
+}

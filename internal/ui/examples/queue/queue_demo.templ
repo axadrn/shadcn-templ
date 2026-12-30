@@ -1,0 +1,184 @@
+package queue
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+type queueDemoStatus string
+
+const (
+	queueDemoPending    queueDemoStatus = "pending"
+	queueDemoInProgress queueDemoStatus = "in_progress"
+	queueDemoCompleted  queueDemoStatus = "completed"
+)
+
+type queueDemoTodo struct {
+	Content string
+	Status  queueDemoStatus
+}
+
+var queueDemoContents = []string{
+	"Add a dark variant to the theme tokens",
+	"Read the theme from a cookie",
+	"Add a toggle to the settings page",
+	"Check contrast on the charts",
+}
+
+func queueDemoAt(current int) []queueDemoTodo {
+	var todos []queueDemoTodo
+	for index, content := range queueDemoContents {
+		status := queueDemoPending
+		if index < current {
+			status = queueDemoCompleted
+		} else if index == current {
+			status = queueDemoInProgress
+		}
+		todos = append(todos, queueDemoTodo{Content: content, Status: status})
+	}
+	return todos
+}
+
+var queueDemoChat = ai.CreateChat().
+	User("Add dark mode to the settings page.").
+	Assistant(func(w *ai.Writer) {
+		for index := range queueDemoContents {
+			w.Tool("writeTodos", ai.ToolOptions{Input: queueDemoAt(index)}).
+				Output("Updated the todo list.")
+			w.Sleep(1400)
+		}
+		w.Tool("writeTodos", ai.ToolOptions{Input: queueDemoAt(len(queueDemoContents))}).
+			Output("Updated the todo list.")
+		w.Text("Dark mode is in. The toggle is under Settings, Appearance.")
+	})
+
+templ QueueDemo() {
+	@ai.Demo(ai.DemoProps[ai.State]{
+		ID:      "queue-demo",
+		Initial: ai.State{Messages: queueDemoChat.Get(), Status: ai.StatusReady},
+		View:    queueDemoView,
+		Update: func(ai.State, string) []ai.Step[ai.State] {
+			return queueDemoChat.Send(ai.State{}, queueDemoChat.Get(1)[0], 20)
+		},
+	})
+}
+
+// queueDemoTodos returns the list of the latest call.
+func queueDemoTodos(m ai.Message) (todos []queueDemoTodo) {
+	for _, part := range m.Parts {
+		if part.Type == "tool-writeTodos" {
+			todos = part.Input.([]queueDemoTodo)
+		}
+	}
+	return todos
+}
+
+templ queueDemoLine(todo queueDemoTodo, streaming bool) {
+	@trace.Line(trace.LineProps{Status: utils.IfElse(streaming && todo.Status == queueDemoInProgress, trace.StatusRunning, ""), Attributes: ai.Key(todo.Content)}) {
+		@trace.Icon() {
+			switch todo.Status {
+				case queueDemoCompleted:
+					@icon.CircleCheck()
+				case queueDemoInProgress:
+					@icon.CircleDot()
+				default:
+					@icon.Circle()
+			}
+		}
+		@trace.Title() {
+			{ todo.Content }
+		}
+	}
+}
+
+templ queueDemoGroup(id string, title string, todos []queueDemoTodo, streaming bool) {
+	@trace.Collapsible(trace.CollapsibleProps{ID: id, DefaultOpen: true, Attributes: ai.Key(id)}) {
+		@trace.CollapsibleTrigger() {
+			@trace.Line() {
+				@trace.Icon() {
+					{ children... }
+				}
+				@trace.Title() {
+					{ strconv.Itoa(len(todos)) } { title }
+				}
+			}
+		}
+		@trace.CollapsibleContent() {
+			@trace.Trace() {
+				for _, todo := range todos {
+					@queueDemoLine(todo, streaming)
+				}
+			}
+		}
+	}
+}
+
+templ queueDemoQueue(todos []queueDemoTodo, streaming bool) {
+	{{ var pending, completed []queueDemoTodo }}
+	for _, todo := range todos {
+		if todo.Status == queueDemoCompleted {
+			{{ completed = append(completed, todo) }}
+		} else {
+			{{ pending = append(pending, todo) }}
+		}
+	}
+	@trace.Trace() {
+		if len(pending) > 0 {
+			@queueDemoGroup("queue-demo-pending", "to do", pending, streaming) {
+				@icon.ListTodo()
+			}
+		}
+		if len(completed) > 0 {
+			@queueDemoGroup("queue-demo-completed", "completed", completed, streaming) {
+				@icon.ListChecks()
+			}
+		}
+	}
+}
+
+templ queueDemoView(s ai.State) {
+	<div class="flex min-h-72 w-full max-w-sm flex-col gap-4 py-6 text-sm">
+		for i, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				{{ streaming := s.Busy() && i == len(s.Messages)-1 }}
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content(message.ContentProps{Class: "gap-4"}) {
+						if todos := queueDemoTodos(m); todos != nil {
+							@queueDemoQueue(todos, streaming)
+						}
+						if text := ai.MessageText(m); text != "" {
+							<p>{ text }</p>
+						}
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

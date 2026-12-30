@@ -1,0 +1,43 @@
+package subagent
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ SubagentRunning() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: trace.StatusRunning}) {
+					@trace.Icon() {
+						@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+					}
+					@trace.Title() {
+						Running the research agent
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.CircleCheck()
+						}
+						@trace.Title() {
+							Ran grep -rn cacheKey scripts
+						}
+					}
+					@trace.Line(trace.LineProps{Status: trace.StatusRunning}) {
+						@trace.Icon() {
+							@icon.LoaderCircle(icon.Props{Class: "animate-spin"})
+						}
+						@trace.Title() {
+							Running sed -n 13,15p scripts/optimize_images.go
+						}
+					}
+				}
+			}
+		}
+	}
+}

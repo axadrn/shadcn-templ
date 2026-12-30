@@ -1,0 +1,70 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+)
+
+const codeBlockActionsOutput = `$ golangci-lint run
+components/messagelist/message_list.go
+  18:22  error  SA5011: possible nil pointer dereference. Add a guard before reading messages  staticcheck
+  42:7   warning  Error return value of 'component.Render' is not checked. Return it to the caller  errcheck
+
+✖ 2 problems (1 error, 1 warning)`
+
+templ CodeBlockActions() {
+	<div class="w-full max-w-md">
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					@icon.Terminal()
+					@templ.Raw("Terminal")
+				}
+				@codeblock.Actions() {
+					@button.Button(button.Props{
+						Variant:    button.VariantGhost,
+						Size:       button.SizeIconXs,
+						Class:      "aria-pressed:text-foreground",
+						Attributes: templ.Attributes{"aria-label": "Wrap lines", "aria-pressed": "true"},
+					}) {
+						@icon.TextWrap()
+					}
+					@button.Button(button.Props{
+						Variant:    button.VariantGhost,
+						Size:       button.SizeIconXs,
+						Attributes: templ.Attributes{"aria-label": "Download"},
+					}) {
+						@icon.Download()
+					}
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockActionsOutput})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{Wrap: true}) {
+				{ codeBlockActionsOutput }
+			}
+		}
+	</div>
+	<script nonce={ templ.GetNonce(ctx) }>
+		// The wrap state and the download, the first two actions.
+		(() => {
+			const root = document.currentScript.previousElementSibling;
+			const [wrap, download] = root.querySelector('[data-slot="code-block-actions"]').children;
+			const content = root.querySelector('[data-slot="code-block-content"]');
+			wrap.addEventListener("click", () => {
+				const on = !content.hasAttribute("data-wrap");
+				if (on) content.setAttribute("data-wrap", "true");
+				else content.removeAttribute("data-wrap");
+				wrap.setAttribute("aria-pressed", String(on));
+			});
+			download.addEventListener("click", () => {
+				const url = URL.createObjectURL(new Blob([{{ codeBlockActionsOutput }}], { type: "text/plain" }));
+				const link = document.createElement("a");
+				link.href = url;
+				link.download = "lint.log";
+				link.click();
+				URL.revokeObjectURL(url);
+			});
+		})();
+	</script>
+}

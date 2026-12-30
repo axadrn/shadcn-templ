@@ -1,0 +1,65 @@
+package codeblock
+
+import (
+	"path"
+
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/tabs"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+)
+
+type codeblockTabsFile struct{ ID, Title, Language, Code string }
+
+var codeblockTabsFiles = []codeblockTabsFile{
+	{"handler", "handlers/chat.go", "go", `import "github.com/a-h/templ"
+
+func Chat(w http.ResponseWriter, r *http.Request) {
+	messages := readMessages(r)
+	stream := llm.Stream(r.Context(), llm.Request{Messages: messages})
+
+	templ.Handler(answer(stream), templ.WithStreaming()).ServeHTTP(w, r)
+}`},
+	{"chat", "components/chat.templ", "templ", `package components
+
+import "example.com/app/llm"
+
+` + `templ Chat(stream *llm.Stream) {
+	{{ messages := stream.Messages() }}
+
+	@MessageList(messages)
+}`},
+	{"env", ".env", "bash", "ANTHROPIC_API_KEY=your-api-key"},
+}
+
+templ CodeBlockTabs() {
+	@tabs.Tabs(tabs.Props{DefaultValue: "handler", Class: "w-full max-w-md"}) {
+		@tabs.List() {
+			for _, file := range codeblockTabsFiles {
+				@tabs.Trigger(tabs.TriggerProps{Value: file.ID}) {
+					{ path.Base(file.Title) }
+				}
+			}
+		}
+		for _, file := range codeblockTabsFiles {
+			@tabs.Content(tabs.ContentProps{Value: file.ID}) {
+				@codeblock.CodeBlock() {
+					@codeblock.Header() {
+						@codeblock.Title() {
+							{ file.Title }
+						}
+						@codeblock.Actions() {
+							@codeblock.CopyButton(codeblock.CopyButtonProps{Value: file.Code})
+						}
+					}
+					@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+						for _, line := range modules.HighlightCode(ctx, file.Code, file.Language) {
+							@codeblock.Line() {
+								@templ.Raw(line)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

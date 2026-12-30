@@ -1,0 +1,48 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+)
+
+const codeblockTypesetCode = `import "github.com/a-h/templ"
+
+func Chat(w http.ResponseWriter, r *http.Request) {
+	messages := readMessages(r)
+	stream := llm.Stream(r.Context(), llm.Request{Messages: messages})
+
+	templ.Handler(answer(stream), templ.WithStreaming()).ServeHTTP(w, r)
+}`
+
+// The title is Raw because templ writes a space between an icon and plain
+// text.
+templ CodeBlockTypeset() {
+	<div class="typeset w-full max-w-md">
+		<h3>Stream a response</h3>
+		<p>
+			Create a route handler that calls <code>llm.Stream</code> and returns the stream to the client.
+		</p>
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					@icon.FileCode()
+					@templ.Raw("handlers/chat.go")
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeblockTypesetCode})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+				for _, line := range modules.HighlightCode(ctx, codeblockTypesetCode, "go") {
+					@codeblock.Line() {
+						@templ.Raw(line)
+					}
+				}
+			}
+		}
+		<p>
+			The <code>answer</code> component reads the stream on the server and renders the answer while it is written.
+		</p>
+	</div>
+}

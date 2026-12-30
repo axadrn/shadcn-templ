@@ -1,0 +1,167 @@
+package codeblock
+
+import (
+	"context"
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/internal/ai"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+)
+
+const codeblockMarkdownCode = `func Debounce[T any](delay time.Duration, fn func(T)) func(T) {
+	var timer *time.Timer
+
+	return func(value T) {
+		if timer != nil {
+			timer.Stop()
+		}
+		timer = time.AfterFunc(delay, func() { fn(value) })
+	}
+}`
+
+const (
+	codeblockMarkdownLanguage = "go"
+	codeblockMarkdownOpen     = "```" + codeblockMarkdownLanguage + "\n"
+	codeblockMarkdownClose    = "\n```"
+)
+
+const codeblockMarkdownResponse = "Wrap the handler in a `Debounce` function. It runs with the latest value once the input stops changing for `delay`.\n\n" +
+	codeblockMarkdownOpen + codeblockMarkdownCode + codeblockMarkdownClose +
+	"\n\nPass the debounced function to your input instead of the raw one."
+
+var codeblockMarkdownChat = ai.CreateChat().
+	User("How do I debounce a search input in Go?").
+	Assistant(func(w *ai.Writer) {
+		w.Text(codeblockMarkdownResponse)
+	})
+
+// codeblockMarkdownState is the chat with the highlighted lines of the code
+// that has arrived.
+type codeblockMarkdownState struct {
+	ai.State
+	Lines []string
+}
+
+templ CodeBlockMarkdown() {
+	@ai.Demo(ai.DemoProps[codeblockMarkdownState]{
+		ID: "code-block-markdown",
+		Initial: codeblockMarkdownState{
+			ai.State{Messages: codeblockMarkdownChat.Get(), Status: ai.StatusReady},
+			modules.HighlightCode(ctx, codeblockMarkdownCode, codeblockMarkdownLanguage),
+		},
+		View: codeblockMarkdownView,
+		Update: func(codeblockMarkdownState, string) []ai.Step[codeblockMarkdownState] {
+			return codeblockMarkdownReplay(ctx)
+		},
+	})
+}
+
+func codeblockMarkdownReplay(ctx context.Context) []ai.Step[codeblockMarkdownState] {
+	sent := codeblockMarkdownChat.Send(ai.State{}, codeblockMarkdownChat.Get(1)[0], 30)
+	lengths := make([]int, len(sent))
+	for i, step := range sent {
+		for _, m := range step.State.Messages {
+			if m.Role == ai.RoleAssistant {
+				_, code, _, _, _ := codeblockMarkdownParse(ai.MessageText(m))
+				lengths[i] = min(len(code), len(codeblockMarkdownCode))
+			}
+		}
+	}
+	lines := modules.HighlightStream(ctx, codeblockMarkdownCode, codeblockMarkdownLanguage, lengths)
+	steps := make([]ai.Step[codeblockMarkdownState], len(sent))
+	for i, step := range sent {
+		steps[i] = ai.Step[codeblockMarkdownState]{Delay: step.Delay, State: codeblockMarkdownState{step.State, lines[i]}}
+	}
+	return steps
+}
+
+// codeblockMarkdownParse splits the answer so far at its code fence.
+// Streamdown drops a single space at the end of it.
+func codeblockMarkdownParse(text string) (before, code, after string, open, closed bool) {
+	if !strings.HasSuffix(text, "  ") {
+		text = strings.TrimSuffix(text, " ")
+	}
+	before, rest, open := strings.Cut(text, codeblockMarkdownOpen)
+	code, after, closed = strings.Cut(rest, codeblockMarkdownClose)
+	return before, code, after, open, closed
+}
+
+templ codeblockMarkdownParagraph(text string) {
+	if text = strings.TrimSpace(text); text != "" {
+		<p>
+			for i, part := range strings.Split(text, "`") {
+				if i%2 == 1 {
+					<code class="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]">{ part }</code>
+				} else {
+					{ part }
+				}
+			}
+		</p>
+	}
+}
+
+// codeblockMarkdownText is what Streamdown renders for the answer so far.
+templ codeblockMarkdownText(text string, lines []string) {
+	{{ before, _, after, open, closed := codeblockMarkdownParse(text) }}
+	<div class="space-y-4 whitespace-normal [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+		@codeblockMarkdownParagraph(before)
+		if open {
+			@codeblock.CodeBlock() {
+				@codeblock.Header() {
+					@codeblock.Title() {
+						{ codeblockMarkdownLanguage }
+					}
+					@codeblock.Actions() {
+						@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeblockMarkdownCode + "\n", Disabled: !closed})
+					}
+				}
+				@codeblock.Content() {
+					for _, line := range lines {
+						@codeblock.Line() {
+							@templ.Raw(line)
+						}
+					}
+				}
+			}
+		}
+		@codeblockMarkdownParagraph(after)
+	</div>
+}
+
+templ codeblockMarkdownView(s codeblockMarkdownState) {
+	<div class="flex min-h-112 w-full max-w-md flex-col gap-4 py-6 text-sm">
+		for _, m := range s.Messages {
+			if m.Role == ai.RoleUser {
+				@message.Message(message.Props{Align: message.AlignEnd, Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+							@bubble.Content() {
+								{ ai.MessageText(m) }
+							}
+						}
+					}
+				}
+			} else {
+				@message.Message(message.Props{Attributes: ai.Key(m.ID)}) {
+					@message.Content() {
+						@codeblockMarkdownText(ai.MessageText(m), s.Lines)
+					}
+				}
+			}
+		}
+		if !s.Busy() {
+			@button.Button(button.Props{
+				Variant:    button.VariantOutline,
+				Size:       button.SizeSm,
+				Class:      "mt-auto self-start",
+				Attributes: ai.On("replay"),
+			}) {
+				Replay
+			}
+		}
+	</div>
+}

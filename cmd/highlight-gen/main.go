@@ -25,6 +25,10 @@ type urlset struct {
 	} `xml:"url"`
 }
 
+// unlisted are pages with highlighted code that no sitemap page renders: the
+// examples that only /create shows.
+var unlisted = []string{"/preview/code-block-example"}
+
 func main() {
 	server := flag.String("server", "http://localhost:8090", "running docs server to crawl")
 	out := flag.String("out", "assets/highlight-cache.json.gz", "output file")
@@ -41,6 +45,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("sitemap: %v", err)
 	}
+	locs = append(locs, unlisted...)
 	log.Printf("crawling %d pages", len(locs))
 
 	failed := 0

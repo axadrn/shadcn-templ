@@ -1,0 +1,55 @@
+package sources
+
+import (
+	"strconv"
+
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+type sourcesBasicSource struct {
+	Title string
+	URL   string
+}
+
+var sourcesBasicSources = []sourcesBasicSource{
+	{Title: "Install Astro | docs.astro.build", URL: "https://docs.astro.build/en/install-and-setup/"},
+	{Title: "create-astro | npmjs.com", URL: "https://www.npmjs.com/package/create-astro"},
+	{Title: "pnpm create | pnpm.io", URL: "https://pnpm.io/cli/create"},
+}
+
+templ SourcesBasic() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.Globe()
+					}
+					@trace.Title() {
+						Used { strconv.Itoa(len(sourcesBasicSources)) } sources
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@trace.Trace() {
+					for _, source := range sourcesBasicSources {
+						<a href={ templ.SafeURL(source.URL) } target="_blank" rel="noreferrer">
+							@trace.Line() {
+								@trace.Icon() {
+									@icon.Globe()
+								}
+								@trace.Title() {
+									{ source.Title }<span class="sr-only">{ " (opens in a new tab)" }</span>
+								}
+								@trace.Icon() {
+									@icon.ArrowUpRight()
+								}
+							}
+						</a>
+					}
+				}
+			}
+		}
+	}
+}

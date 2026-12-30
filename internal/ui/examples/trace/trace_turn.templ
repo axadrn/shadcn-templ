@@ -1,0 +1,102 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ TraceTurn() {
+	<div class="w-full max-w-sm">
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+					@trace.Title() {
+						Worked for 2m 4s, 1 command failed
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true, Class: "flex flex-col gap-2"}) {
+				@trace.Trace() {
+					@trace.Collapsible() {
+						@trace.CollapsibleTrigger() {
+							@trace.Line() {
+								@trace.Icon() {
+									@icon.Brain()
+								}
+								@trace.Title() {
+									Thought
+								}
+								@trace.Description() {
+									12s
+								}
+							}
+						}
+						@trace.CollapsibleContent(trace.CollapsibleContentProps{Class: "whitespace-pre-wrap"}) {
+							{ "I should check which package managers are installed before I scaffold anything." }
+						}
+					}
+					@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+						@trace.CollapsibleTrigger() {
+							@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+								@trace.Icon() {
+									@icon.Terminal()
+								}
+								@trace.Title() {
+									Ran 2 commands, 1 failed
+								}
+							}
+						}
+						@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+							@trace.Trace() {
+								@trace.Line() {
+									@trace.Icon() {
+										@icon.Terminal()
+									}
+									@trace.Title() {
+										Ran node --version
+									}
+								}
+								@trace.Collapsible() {
+									@trace.CollapsibleTrigger() {
+										@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+											@trace.Icon() {
+												@icon.Terminal()
+											}
+											@trace.Title() {
+												Failed to run pnpm --version
+											}
+										}
+									}
+									@trace.CollapsibleContent() {
+										@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm, Variant: codeblock.VariantDestructive}) {
+											@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+												{ "command not found: pnpm" }
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				<p>Node is installed and pnpm is not. Reading the docs config.</p>
+				@trace.Trace() {
+					<a href="#turn">
+						@trace.Line() {
+							@trace.Icon() {
+								@icon.FileText()
+							}
+							@trace.Title() {
+								Read internal/service/docs.go
+							}
+							@trace.Icon() {
+								@icon.ChevronRight()
+							}
+						}
+					</a>
+				}
+			}
+		}
+	</div>
+}

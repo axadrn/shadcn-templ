@@ -1,0 +1,57 @@
+package subagent
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/badge"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ SubagentDetails() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.CircleCheck()
+					}
+					@trace.Title() {
+						Ran the research agent
+					}
+					@trace.Description() {
+						48s
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true, Class: "flex flex-col gap-3"}) {
+				<div class="flex flex-wrap gap-1.5">
+					@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+						anthropic/claude-sonnet-4.5
+					}
+					@badge.Badge(badge.Props{Variant: badge.VariantOutline, Class: "font-mono"}) {
+						runCommand
+					}
+				</div>
+				<p>Find out why image optimization reruns on every deploy.</p>
+				@trace.Trace() {
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.CircleCheck()
+						}
+						@trace.Title() {
+							Ran grep -rn cacheKey scripts
+						}
+					}
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.CircleCheck()
+						}
+						@trace.Title() {
+							Ran sed -n 13,15p scripts/optimize_images.go
+						}
+					}
+				}
+				<p>The cache is keyed on the commit SHA.</p>
+			}
+		}
+	}
+}

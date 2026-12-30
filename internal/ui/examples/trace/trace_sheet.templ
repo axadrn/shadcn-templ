@@ -1,0 +1,43 @@
+package trace
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/sheet"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ TraceSheet() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@sheet.Sheet() {
+			<button { sheet.Trigger(ctx)... }>
+				@trace.Line() {
+					@trace.Icon() {
+						@icon.FolderSearch()
+					}
+					@trace.Title() {
+						Explored 4 files
+					}
+					@trace.Icon() {
+						@icon.ChevronRight()
+					}
+				}
+			</button>
+			@sheet.Content() {
+				@sheet.Header() {
+					@sheet.Title() {
+						Explored 4 files
+					}
+					@sheet.Description() {
+						Files read while preparing the response.
+					}
+				}
+				<ul class="flex flex-col gap-2 px-6 font-mono text-xs">
+					<li>internal/service/docs.go</li>
+					<li>internal/registry/registry.go</li>
+					<li>cmd/docs/main.go</li>
+					<li>go.mod</li>
+				</ul>
+			}
+		}
+	}
+}

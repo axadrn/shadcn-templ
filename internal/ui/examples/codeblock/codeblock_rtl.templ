@@ -1,0 +1,35 @@
+package codeblock
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+)
+
+const codeBlockRtlCode = `go get github.com/a-h/templ
+task dev`
+
+// The upstream example's Arabic translation, its default language.
+templ CodeBlockRtl() {
+	<div class="flex w-full max-w-md flex-col gap-3 text-sm" dir="rtl">
+		<p>ثبّت الحزم، ثم شغّل خادم التطوير.</p>
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					@icon.Terminal()
+					@templ.Raw("الطرفية")
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: codeBlockRtlCode})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+				for _, line := range modules.HighlightCode(ctx, codeBlockRtlCode, "bash") {
+					@codeblock.Line() {
+						@templ.Raw(line)
+					}
+				}
+			}
+		}
+	</div>
+}

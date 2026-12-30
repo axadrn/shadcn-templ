@@ -1,0 +1,140 @@
+package message
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/bubble"
+	"github.com/axadrn/shadcn-templ/v2/components/button"
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/message"
+	"github.com/axadrn/shadcn-templ/v2/components/tooltip"
+	"github.com/axadrn/shadcn-templ/v2/internal/ui/modules"
+	"github.com/axadrn/shadcn-templ/v2/utils"
+)
+
+const messagePatternCommand = "shadcn-templ add dialog\n"
+
+const messagePatternReply = "Install Dialog, then open it from the gear button in `site_header.templ`.\n\n" +
+	"```bash\n" + messagePatternCommand + "```\n\n" +
+	"Wrap the button in a `dialog.Trigger` and put the settings form in `dialog.Content`. Focus moves into the dialog when it opens, and **Esc** closes it."
+
+templ MessagePattern() {
+	<div class="mx-auto flex w-full max-w-md flex-col gap-8 py-6 text-sm">
+		@message.Message(message.Props{Align: message.AlignEnd}) {
+			@message.Content(message.ContentProps{Class: "gap-2"}) {
+				@bubble.Bubble(bubble.Props{Align: bubble.AlignEnd, Variant: bubble.VariantMuted}) {
+					@bubble.Content() {
+						How do I add a settings dialog? It should open from the gear icon in the header.
+					}
+				}
+				@message.Footer() {
+					@messagePatternAction("Copy", nil) {
+						@icon.Copy()
+					}
+					@messagePatternAction("Edit", nil) {
+						@icon.Pencil()
+					}
+				}
+			}
+		}
+		@message.Message() {
+			@message.Content(message.ContentProps{Class: "gap-2"}) {
+				@messagePatternMarkdown()
+				@message.Footer(message.FooterProps{Class: "px-0"}) {
+					@messagePatternAction("Copy", nil) {
+						@icon.Copy()
+						<template>
+							@icon.Check()
+						</template>
+					}
+					@messagePatternAction("Good response", templ.Attributes{"aria-pressed": "false"}) {
+						@icon.ThumbsUp()
+					}
+					@messagePatternAction("Bad response", templ.Attributes{"aria-pressed": "false"}) {
+						@icon.ThumbsDown()
+					}
+					@messagePatternAction("Retry", nil) {
+						@icon.RefreshCcw()
+					}
+				}
+			}
+		}
+	</div>
+	<script nonce={ templ.GetNonce(ctx) }>
+		(() => {
+			const footer = document.currentScript.previousElementSibling.lastElementChild.querySelector('[data-slot="message-footer"]');
+			const [copy, like, dislike] = footer.querySelectorAll("button");
+			const label = document.getElementById(copy.getAttribute("data-templ-tooltip-trigger")).querySelector("p");
+			const reply = {{ messagePatternReply }};
+			let copied = false;
+
+			function setCopied(next) {
+				copied = next;
+				const name = copied ? "Copied" : "Copy";
+				copy.setAttribute("aria-label", name);
+				label.textContent = name;
+				const icon = copy.querySelector("svg");
+				const other = copy.querySelector("template");
+				icon.replaceWith(other.content.firstElementChild);
+				other.content.append(icon);
+			}
+			copy.addEventListener("click", () => {
+				navigator.clipboard.writeText(reply);
+				if (copied) return;
+				setCopied(true);
+				setTimeout(() => setCopied(false), 2000);
+			});
+
+			const feedback = [like, dislike];
+			feedback.forEach((button) => button.addEventListener("click", () => {
+				const pressed = button.getAttribute("aria-pressed") !== "true";
+				for (const b of feedback) {
+					const on = pressed && b === button;
+					b.setAttribute("aria-pressed", String(on));
+					b.querySelector("svg").classList.toggle("fill-current", on);
+				}
+			}));
+		})();
+	</script>
+}
+
+templ messagePatternAction(label string, attributes templ.Attributes) {
+	@tooltip.Tooltip() {
+		@button.Button(button.Props{
+			Type:       button.TypeButton,
+			Variant:    button.VariantGhost,
+			Size:       button.SizeIconSm,
+			Attributes: utils.MergeAttributes(tooltip.Trigger(ctx), templ.Attributes{"aria-label": label}, attributes),
+		}) {
+			{ children... }
+		}
+		@tooltip.Content() {
+			<p>{ label }</p>
+		}
+	}
+}
+
+// messagePatternMarkdown is what the site's Markdown (Streamdown) renders for
+// messagePatternReply.
+templ messagePatternMarkdown() {
+	<div class="space-y-4 whitespace-normal [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 cn-markdown w-full min-w-0 overflow-hidden">
+		<p>Install Dialog, then open it from the gear button in <code class="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]">site_header.templ</code>.</p>
+		@codeblock.CodeBlock() {
+			@codeblock.Header() {
+				@codeblock.Title() {
+					bash
+				}
+				@codeblock.Actions() {
+					@codeblock.CopyButton(codeblock.CopyButtonProps{Value: messagePatternCommand})
+				}
+			}
+			@codeblock.Content(codeblock.ContentProps{LineNumbers: true}) {
+				for _, line := range modules.HighlightCode(ctx, messagePatternCommand, "bash") {
+					@codeblock.Line() {
+						@templ.Raw(line)
+					}
+				}
+			}
+		}
+		<p>Wrap the button in a <code class="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]">dialog.Trigger</code> and put the settings form in <code class="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]">dialog.Content</code>. Focus moves into the dialog when it opens, and <span class="font-semibold" data-streamdown="strong">Esc</span> closes it.</p>
+	</div>
+}

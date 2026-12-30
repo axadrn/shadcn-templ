@@ -1,0 +1,88 @@
+package testresults
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/codeblock"
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+type testResultsBasicTest struct {
+	name string
+	err  string
+}
+
+var testResultsBasicTests = []testResultsBasicTest{
+	{name: "formats a price in USD"},
+	{name: "formats a price in EUR"},
+	{
+		name: "rounds to two decimals",
+		err: `Expected "$10.13", received "$10.125"
+
+  at Object.<anonymous> (src/format-price.test.ts:31:18)`,
+	},
+	{name: "formats zero as free"},
+	{name: "rejects a negative price"},
+}
+
+func testResultsBasicFailed() int {
+	failed := 0
+	for _, test := range testResultsBasicTests {
+		if test.err != "" {
+			failed++
+		}
+	}
+	return failed
+}
+
+templ TestResultsBasic() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+					@trace.Icon() {
+						@icon.FlaskConical()
+					}
+					@trace.Title() {
+						Ran { len(testResultsBasicTests) } tests, { testResultsBasicFailed() } failed
+					}
+				}
+			}
+			@trace.CollapsibleContent() {
+				@trace.Trace() {
+					for _, test := range testResultsBasicTests {
+						if test.err != "" {
+							@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+								@trace.CollapsibleTrigger() {
+									@trace.Line(trace.LineProps{Status: trace.StatusError}) {
+										@trace.Icon() {
+											@icon.X()
+										}
+										@trace.Title() {
+											{ test.name }
+										}
+									}
+								}
+								@trace.CollapsibleContent() {
+									@codeblock.CodeBlock(codeblock.Props{Size: codeblock.SizeSm}) {
+										@codeblock.Content(codeblock.ContentProps{Wrap: true, Class: "max-h-64"}) {
+											{ test.err }
+										}
+									}
+								}
+							}
+						} else {
+							@trace.Line() {
+								@trace.Icon() {
+									@icon.Check()
+								}
+								@trace.Title() {
+									{ test.name }
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

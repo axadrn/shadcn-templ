@@ -1,0 +1,60 @@
+package task
+
+import (
+	"github.com/axadrn/shadcn-templ/v2/components/icon"
+	"github.com/axadrn/shadcn-templ/v2/components/trace"
+)
+
+templ TaskBasic() {
+	@trace.Trace(trace.Props{Class: "max-w-sm"}) {
+		@trace.Collapsible(trace.CollapsibleProps{DefaultOpen: true}) {
+			@trace.CollapsibleTrigger() {
+				@trace.Line() {
+					@trace.Title() {
+						Found the project files
+					}
+				}
+			}
+			@trace.CollapsibleContent(trace.CollapsibleContentProps{KeepMounted: true}) {
+				@trace.Trace() {
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.Search()
+						}
+						@trace.Title() {
+							Searched for ui/home.templ
+						}
+					}
+					<a href="#task">
+						@trace.Line() {
+							@trace.Icon() {
+								@icon.FileText()
+							}
+							@trace.Title() {
+								Read ui/home.templ
+							}
+						}
+					</a>
+					@trace.Line() {
+						@trace.Icon() {
+							@icon.FileSearch()
+						}
+						@trace.Title() {
+							Scanned 52 files
+						}
+					}
+					<a href="#task">
+						@trace.Line() {
+							@trace.Icon() {
+								@icon.FileText()
+							}
+							@trace.Title() {
+								Read ui/layout.templ
+							}
+						}
+					</a>
+				}
+			}
+		}
+	}
+}
