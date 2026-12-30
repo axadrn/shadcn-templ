@@ -1,6 +1,7 @@
 package layouts
 
 import (
+	"context"
 	"fmt"
 	"github.com/axadrn/shadcn-templ/v2/components"
 	"github.com/axadrn/shadcn-templ/v2/components/toast"
@@ -131,11 +132,20 @@ templ BaseLayout(title, description string) {
 // AppLayout is shadcn's app/(app)/layout.tsx inside the root layout: the
 // group/layout wrapper with the designer gates. Designer pages
 // (data-slot="designer") pin the layout to the viewport, and the navbar's
-// designer actions show via group-has-data-[slot=designer]/layout.
+// designer actions show via group-has-data-[slot=designer]/layout. Only those
+// pages get the group/layout class: nothing matches it elsewhere, and its :has()
+// makes the browser restyle the whole page on every DOM change, about 900 ms
+// each on the code block docs. That stalls the streaming examples.
 templ AppLayout(title, description string) {
 	@BaseLayout(title, description) {
-		<div data-slot="layout" class="group/layout relative z-10 flex min-h-svh flex-col bg-background has-data-[slot=designer]:h-svh has-data-[slot=designer]:overflow-hidden">
+		<div data-slot="layout" class={ templ.KV("group/layout", isDesignerPage(ctx)), "relative z-10 flex min-h-svh flex-col bg-background has-data-[slot=designer]:h-svh has-data-[slot=designer]:overflow-hidden" }>
 			{ children... }
 		</div>
 	}
+}
+
+// isDesignerPage reports whether the page has a data-slot="designer".
+func isDesignerPage(ctx context.Context) bool {
+	path, _ := ctx.Value(ctxkeys.URLPathValue).(string)
+	return path == "/create" || path == "/typeset"
 }

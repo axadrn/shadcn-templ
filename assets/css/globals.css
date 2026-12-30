@@ -195,6 +195,21 @@
 @import "./styles/style-sera.css" layer(base);
 @import "./styles/style-rhea.css" layer(base);
 
+/* The plans quote class names, old ones too. A quoted
+   group-has-[...:not([hidden])] rule made every DOM change on a docs page
+   cost 900 ms. */
+@source not "../../plans";
+
+/* next-themes writes the theme's color-scheme on <html> (enableColorScheme):
+   native scrollbars and form controls follow the theme. */
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
 /* The docs previews render the compiled utility build of each style (the
    inliner's HTML pass expands cn-* into the style map's utilities, like
    shadcn's docs render compiled registry output). Tailwind's scanner skips
@@ -613,6 +628,27 @@
   min-height: calc(var(--spacing) * 0.875);
   padding-top: calc(var(--spacing) * 0.25);
   padding-bottom: calc(var(--spacing) * 0.25);
+}
+
+/* Code in the docs takes the line height of the prose, as shadcn's does. */
+.typeset .shiki code {
+  line-height: var(--typeset-leading);
+}
+
+/* Composition trees use box-drawing characters, so their lines take no padding. */
+[data-language="text"] .shiki code {
+  display: block;
+  line-height: 0.95;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+}
+
+[data-language="text"] .shiki .line {
+  display: block;
+  min-height: unset;
+  padding-block: 0;
+  line-height: 0.95;
 }
 
 [data-templ-code-line-numbers] .shiki code {
