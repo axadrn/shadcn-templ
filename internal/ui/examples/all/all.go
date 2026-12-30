@@ -552,7 +552,7 @@ var entries = map[string]examples.RegistryEntry{
 	"navigation-menu-rtl":               {Component: lazy(exnavigationmenu.NavigationMenuRtl), File: "navigationmenu/navigation_menu_rtl.templ", RTL: true},
 	"menubar-rtl":                       {Component: lazy(exmenubar.MenubarRtl), File: "menubar/menubar_rtl.templ", RTL: true},
 	"typography-rtl":                    {Component: lazy(extypography.TypographyRtl), File: "typography/typography_rtl.templ"},
-	"table-rtl":                         {Component: lazy(extable.TableRtl), File: "table/table_rtl.templ", RTL: true},
+	"table-rtl":                         {Component: lazy(extable.TableRtl), File: "table/table_rtl.templ", RTL: true, RTLKeep: "text-right"},
 	"checkbox-rtl":                      {Component: lazy(excheckbox.CheckboxRtl), File: "checkbox/checkbox_rtl.templ", RTL: true},
 	"collapsible-rtl":                   {Component: lazy(excollapsible.CollapsibleRtl), File: "collapsible/collapsible_rtl.templ", RTL: true},
 	"combobox-rtl":                      {Component: lazy(excombobox.ComboboxRtl), File: "combobox/combobox_rtl.templ", RTL: true},

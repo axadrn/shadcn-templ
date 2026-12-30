@@ -22,6 +22,9 @@ type Options struct {
 	// RTL replaces the cn-rtl-flip marker with rtl:rotate-180 instead of
 	// stripping it (transform-rtl.ts RTL_FLIP_MARKER, config.rtl).
 	RTL bool
+	// RTLKeep holds the classes, space separated, the RTL transform leaves alone:
+	// the ones a page passes to a component, which shadcn compiles without it.
+	RTLKeep string
 	// FontHeading replaces the cn-font-heading marker with the font-heading
 	// utility instead of stripping it. transform-font.ts does this only when
 	// the target project's Tailwind CSS defines --font-heading; default is

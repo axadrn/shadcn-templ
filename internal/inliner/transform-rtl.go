@@ -13,7 +13,10 @@
 // scripts' and templ's own, see their components.
 package inliner
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // rtlFlipMarker mirrors RTL_FLIP_MARKER.
 const rtlFlipMarker = "cn-rtl-flip"
@@ -102,7 +105,16 @@ func transformRtl(sourceFile *sourceFile, _ StyleMap, opts Options) {
 		return
 	}
 
-	sourceFile.forEachStringLiteral(applyRtlMapping)
+	keep := strings.Fields(opts.RTLKeep)
+	sourceFile.forEachStringLiteral(func(input string) string {
+		classNames := strings.Split(input, " ")
+		for i, className := range classNames {
+			if !slices.Contains(keep, className) {
+				classNames[i] = applyRtlMapping(className)
+			}
+		}
+		return strings.Join(classNames, " ")
+	})
 }
 
 // splitClassName ports transform-css-vars.ts splitClassName: [variant, name,

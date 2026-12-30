@@ -57,7 +57,7 @@ func ComponentPreviewBlock(entry examples.RegistryEntry, attrs map[string]string
 			align = "center"
 		}
 		_, hideCode := attrs["hideCode"]
-		previewHTML, previewErr := InlinedStyleHTMLWith(ctx, entry.Component, attrs["styleName"], inliner.Options{RTL: entry.RTL})
+		previewHTML, previewErr := InlinedStyleHTMLWith(ctx, entry.Component, attrs["styleName"], inliner.Options{RTL: entry.RTL, RTLKeep: entry.RTLKeep})
 		{
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()

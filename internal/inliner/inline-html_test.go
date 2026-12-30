@@ -77,6 +77,12 @@ func TestInlineHTML(t *testing.T) {
 			want: `<svg class="size-4"></svg>`,
 		},
 		{
+			name: "RTLKeep leaves a class of the page alone",
+			in:   `<td class="cn-rtl-flip text-left text-right"></td>`,
+			opts: Options{RTL: true, RTLKeep: "text-right"},
+			want: `<td class="rtl:rotate-180 text-start text-right"></td>`,
+		},
+		{
 			name: "cn-rtl-flip becomes rtl:rotate-180 with RTL",
 			in:   `<svg class="cn-rtl-flip size-4"></svg>`,
 			opts: Options{RTL: true},
