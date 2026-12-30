@@ -6,6 +6,8 @@ import (
 	"os"
 	"sort"
 	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/internal/shared"
 )
 
 // Registry mirrors the repo-root registry.json (shadcn's registry.json
@@ -45,6 +47,33 @@ var categoryOrder = []string{
 	"feedback-status",
 	"display-media",
 	"misc",
+}
+
+// aiElements returns the lines of the AI Elements pages, with the description
+// from the head of each page.
+func aiElements() (string, error) {
+	var out strings.Builder
+	for _, slug := range shared.DocSlugs {
+		if !strings.HasPrefix(slug, "ai-elements/") {
+			continue
+		}
+		source, err := os.ReadFile("internal/service/content/docs/" + slug + ".md")
+		if err != nil {
+			return "", err
+		}
+		var title, description string
+		for line := range strings.Lines(string(source)) {
+			if v, ok := strings.CutPrefix(line, "title: "); ok {
+				title = strings.TrimSpace(v)
+			}
+			if v, ok := strings.CutPrefix(line, "description: "); ok {
+				description = strings.TrimSpace(v)
+				break
+			}
+		}
+		fmt.Fprintf(&out, "- [%s](https://shadcn-templ.com/docs/%s): %s\n", title, slug, description)
+	}
+	return out.String(), nil
 }
 
 func main() {
@@ -111,6 +140,7 @@ func main() {
 - [CLI](https://shadcn-templ.com/docs/cli): Command-line tool for installing and managing components.
 - [Installation](https://shadcn-templ.com/docs/installation): Installation and setup guide.
 - [Components](https://shadcn-templ.com/docs/components): Component overview and catalog.
+- [AI Elements](https://shadcn-templ.com/docs/ai-elements): Patterns for agentic interfaces, built from shadcn-templ components.
 - [GitHub](https://github.com/axadrn/shadcn-templ): Source code and issue tracker.
 
 `)
@@ -131,6 +161,13 @@ func main() {
 		}
 		output.WriteString("\n")
 	}
+
+	elements, err := aiElements()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error reading the AI Elements pages: %v\n", err)
+		os.Exit(1)
+	}
+	output.WriteString("## AI Elements\n\n" + elements)
 
 	// Write to file
 	err = os.WriteFile(outputPath, []byte(output.String()), 0644)

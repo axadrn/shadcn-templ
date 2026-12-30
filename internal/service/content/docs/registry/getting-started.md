@@ -21,7 +21,7 @@ Your registry can be any server, as long as it supports serving JSON over HTTP.
 
 The `registry.json` is the entry point for the registry. It contains the registry's name, homepage, and defines all the items present in the registry.
 
-It is served verbatim at `/r/registry.json`. The CLI fetches it to resolve `--all` and to list component names.
+It is served verbatim at `/r/registry.json`. The CLI fetches it to find the components you have installed.
 
 Here's an excerpt of the shadcn-templ `registry.json` file:
 
@@ -62,6 +62,7 @@ The registry is served from these endpoints:
 | Endpoint                          | Description                                                                                                    |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `/r/registry.json`                | The source registry catalog, served verbatim.                                                                  |
+| `/r/styles/{style}/registry.json` | The catalog of one style. `shadcn-templ add --all` installs its components.                                    |
 | `/r/styles/{style}/index.json`    | The `registry:style` item of a style — base CSS imports, the Go module dependency and the `utils` dependency.  |
 | `/r/styles/{style}/{name}.json`   | One item compiled for that style. `.templ` sources are inlined with the style's flat Tailwind classes, `.js` files ship verbatim. |
 | `/init`                           | The `registry:base` item for a design system config (`?preset=<code>`, or individual params; `?only=theme\|font` for the partial item). |

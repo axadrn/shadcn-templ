@@ -126,17 +126,22 @@ func (s *DocsService) GetPage(slug string) (*DocPage, error) {
 	return page, nil
 }
 
-// GetPageSource returns the raw markdown of a root docs page for the
-// exported <slug>.md view (the copy-page menu).
+// GetPageSource returns the markdown of a docs page for the exported
+// <slug>.md view (the copy-page menu), with its previews as code.
 func (s *DocsService) GetPageSource(slug string) ([]byte, error) {
-	return readContent(filepath.Join("content/docs", slug+".md"))
+	return pageSource(filepath.Join("content/docs", slug+".md"))
 }
 
 // GetComponentPageSource returns the markdown of a component doc for the
-// exported <slug>.md view: like shadcn, ComponentPreview shortcodes are
-// expanded to the demo source as fenced code blocks.
+// exported <slug>.md view.
 func (s *DocsService) GetComponentPageSource(slug string) ([]byte, error) {
-	source, err := readContent(filepath.Join("content/docs/components", slug+".md"))
+	return pageSource(filepath.Join("content/docs/components", slug+".md"))
+}
+
+// pageSource reads a page's markdown: like shadcn, ComponentPreview
+// shortcodes are expanded to the demo source as fenced code blocks.
+func pageSource(path string) ([]byte, error) {
+	source, err := readContent(path)
 	if err != nil {
 		return nil, err
 	}

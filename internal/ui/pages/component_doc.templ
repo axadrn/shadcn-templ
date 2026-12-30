@@ -62,6 +62,10 @@ templ renderSegment(segment markdown.Segment) {
 			@modules.CalloutBlock(segment.Attrs["className"]) {
 				@templ.Raw(segment.HTML)
 			}
+		case "LinkedCard":
+			@modules.LinkedCard(segment.Attrs["href"], segment.Attrs["className"]) {
+				@templ.Raw(segment.HTML)
+			}
 		case "Steps":
 			// The shadcn Steps wrapper: a numbered timeline; the div stays
 			// open across the following segments until StepsEnd closes it.
@@ -92,7 +96,7 @@ templ renderSegment(segment markdown.Segment) {
 					}
 				}
 				for _, t := range segment.Tabs {
-					@tabs.Content(tabs.ContentProps{Value: t.Value}) {
+					@tabs.Content(tabs.ContentProps{Value: t.Value, Class: "relative *:[figure]:first:mt-0 [&>.steps]:mt-6"}) {
 						for _, sub := range t.Segments {
 							@renderSegment(sub)
 						}

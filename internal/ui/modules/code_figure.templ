@@ -1,6 +1,9 @@
 package modules
 
 import (
+	"strings"
+
+	"github.com/axadrn/shadcn-templ/v2/components/button"
 	"github.com/axadrn/shadcn-templ/v2/components/copybutton"
 	"github.com/axadrn/shadcn-templ/v2/components/icon"
 	"github.com/axadrn/shadcn-templ/v2/utils"
@@ -10,10 +13,16 @@ type CodeFigureProps struct {
 	Language        string
 	Title           string
 	ShowLineNumbers bool
+	// Prompt is shadcn's prompt meta: a text to copy, so its lines wrap.
+	Prompt          bool
 	Code            string
 	HighlightLines  []int
 	HighlightWords  []string
 }
+
+// promptCollapseLines is PROMPT_COLLAPSE_LINES (lib/highlight-code.ts): a
+// longer prompt starts collapsed.
+const promptCollapseLines = 12
 
 // CodeFigure is a markdown code block, the pendant of shadcn's
 // rehype-pretty-code figure: optional filename title bar with a language
@@ -22,7 +31,17 @@ type CodeFigureProps struct {
 templ CodeFigure(p CodeFigureProps) {
 	{{ id := utils.RandomID() }}
 	{{ highlighted := GetHighlightedHTMLMeta(ctx, p.Code, p.Language, p.HighlightLines, p.HighlightWords) }}
-	<figure data-not-typeset class="relative -mx-1 mt-6 overflow-hidden rounded-2xl bg-code text-sm text-code-foreground outline-none">
+	{{ collapsible := p.Prompt && strings.Count(strings.TrimSuffix(p.Code, "\n"), "\n") >= promptCollapseLines }}
+	// In prose the figure takes the text's width and rhythm (typeset.css),
+	// in a tab or a collapsible it keeps its own margins.
+	<figure
+		data-not-typeset
+		class="group/collapsible relative -mx-1 mt-6 [.typeset>&,.steps>&]:mx-0 [.typeset>&,.steps>&]:mt-(--typeset-flow) overflow-hidden rounded-2xl bg-code text-sm text-code-foreground outline-none"
+		if collapsible {
+			data-templ-docs-collapsible
+			data-open="false"
+		}
+	>
 		if p.Title != "" {
 			<figcaption
 				class="flex items-center gap-2 border-b border-border/30 px-4 py-2.5 font-mono text-sm text-code-foreground [&_svg]:size-4 [&_svg]:text-code-foreground [&_svg]:opacity-70"
@@ -34,9 +53,12 @@ templ CodeFigure(p CodeFigureProps) {
 		}
 		<div
 			id={ id }
+			data-language={ p.Language }
 			class={ utils.CN(
 				"[&_pre]:no-scrollbar [&_pre]:min-w-0 [&_pre]:overflow-x-auto [&_pre]:overflow-y-auto [&_pre]:py-3.5 [&_pre]:outline-none",
 				utils.IfElse(p.ShowLineNumbers, "[&_pre]:px-0", "[&_pre]:px-4"),
+				utils.IfElse(p.Prompt, "[&_code]:whitespace-pre-wrap!", ""),
+				utils.IfElse(collapsible, "group-data-[open=false]/collapsible:max-h-64 group-data-[open=false]/collapsible:overflow-hidden", ""),
 			) }
 			if p.ShowLineNumbers {
 				data-templ-code-line-numbers
@@ -51,6 +73,29 @@ templ CodeFigure(p CodeFigureProps) {
 				Class:    "size-7 bg-code",
 			})
 		</div>
+		if collapsible {
+			// code-collapsible-pre.tsx.
+			@button.Button(button.Props{
+				Variant: button.VariantGhost,
+				Size:    button.SizeSm,
+				Class:   "absolute top-1.5 right-10 z-10 h-7 rounded-md border-0 px-2 text-sm text-muted-foreground",
+				Attributes: templ.Attributes{
+					"aria-expanded":                      "false",
+					"aria-controls":                      id,
+					"data-templ-docs-collapsible-toggle": true,
+				},
+			}) {
+				<span class="group-data-[open=true]/collapsible:hidden">Expand</span>
+				<span class="hidden group-data-[open=true]/collapsible:inline">Collapse</span>
+			}
+			<button
+				type="button"
+				tabindex="-1"
+				aria-hidden="true"
+				data-templ-docs-collapsible-toggle
+				class="absolute inset-x-0 bottom-0 flex h-20 items-center justify-center bg-gradient-to-b from-code/70 to-code text-sm text-muted-foreground group-data-[open=true]/collapsible:hidden"
+			>Expand</button>
+		}
 	</figure>
 }
 

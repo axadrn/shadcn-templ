@@ -339,7 +339,11 @@ templ DocsCodeToggleScript() {
 			const collapsibleToggle = e.target.closest('[data-templ-docs-collapsible-toggle]');
 			if (collapsibleToggle) {
 				const wrapper = collapsibleToggle.closest('[data-templ-docs-collapsible]');
-				if (wrapper) wrapper.dataset.open = wrapper.dataset.open === 'true' ? 'false' : 'true';
+				if (wrapper) {
+					const open = wrapper.dataset.open !== 'true';
+					wrapper.dataset.open = String(open);
+					wrapper.querySelector('[data-templ-docs-collapsible-toggle][aria-expanded]')?.setAttribute('aria-expanded', String(open));
+				}
 				return;
 			}
 			const toggle = e.target.closest('[data-templ-docs-code-toggle]');
@@ -388,9 +392,20 @@ templ CalloutBlock(class ...string) {
 	if len(class) > 0 {
 		{{ extra = class[0] }}
 	}
-	<div data-not-typeset class={ utils.CN("mt-6 w-auto rounded-2xl border border-surface bg-surface p-4 text-sm text-surface-foreground md:-mx-1 [&_code]:border [&_p]:text-card-foreground/80 [&_p:not(:first-child)]:mt-2", extra) }>
+	<div data-not-typeset class={ utils.CN("mt-6 w-auto rounded-2xl border border-surface bg-surface p-4 text-sm text-surface-foreground md:-mx-1 [&_a]:font-medium [&_a]:underline [&_a]:decoration-current/30 [&_a]:hover:decoration-current [&_code]:border [&_p]:text-card-foreground/80 [&_p:not(:first-child)]:mt-2", extra) }>
 		{ children... }
 	</div>
+}
+
+// LinkedCard is shadcn's LinkedCard: a link on a surface card.
+templ LinkedCard(href, class string) {
+	<a
+		href={ templ.SafeURL(href) }
+		data-not-typeset
+		class={ utils.CN("flex w-full flex-col items-center rounded-2xl bg-surface p-6 text-surface-foreground transition-colors hover:bg-surface/80 sm:p-10", class) }
+	>
+		{ children... }
+	</a>
 }
 
 // BlockPreview is shadcn's ComponentPreview type="block": the demo renders

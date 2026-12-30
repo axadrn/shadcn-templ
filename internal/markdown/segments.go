@@ -35,10 +35,11 @@ type SegmentTab struct {
 }
 
 // Shortcode tags mirror shadcn's mdx components, so their docs sources can
-// be adopted nearly verbatim. Callout, CodeTabs and CodeCollapsibleWrapper
-// carry inner markdown, Steps wraps the segments between its tags and Step
-// is a numbered heading; the others are self closing.
-var shortcodeRe = regexp.MustCompile(`(?ms)^(?:<(ComponentPreview|ComponentSource)\b(.*?)/>|<(Callout)\b([^>\n]*)>(.*?)</Callout>|<(Steps)([^>\n]*)>|(</Steps>)|<(Step)>(.*?)</Step>|<(CodeTabs)>(.*?)</CodeTabs>|<(CodeCollapsibleWrapper)>(.*?)</CodeCollapsibleWrapper>)\s*$`)
+// be adopted nearly verbatim. Callout, LinkedCard, CodeTabs and
+// CodeCollapsibleWrapper carry inner markdown, Steps wraps the segments
+// between its tags and Step is a numbered heading; the others are self
+// closing.
+var shortcodeRe = regexp.MustCompile(`(?ms)^(?:<(ComponentPreview|ComponentSource)\b(.*?)/>|<(Callout)\b([^>\n]*)>(.*?)</Callout>|<(Steps)([^>\n]*)>|(</Steps>)|<(Step)>(.*?)</Step>|<(CodeTabs)>(.*?)</CodeTabs>|<(CodeCollapsibleWrapper)>(.*?)</CodeCollapsibleWrapper>|<(LinkedCard)\b([^>]*)>(.*?)</LinkedCard>)\s*$`)
 
 var (
 	tabsTriggerRe = regexp.MustCompile(`(?s)<TabsTrigger value="([^"]+)">\s*(.*?)\s*</TabsTrigger>`)
@@ -137,6 +138,12 @@ func (p *Parser) parseChunks(source []byte, idContext parser.Context, counter *i
 				return nil, err
 			}
 			segments = append(segments, Segment{Shortcode: "CodeCollapsibleWrapper", Children: children})
+		case m[30] != -1: // LinkedCard with attrs and inner markdown
+			var buf bytes.Buffer
+			if err := p.md.Convert(source[m[34]:m[35]], &buf, parser.WithContext(idContext)); err != nil {
+				return nil, err
+			}
+			segments = append(segments, Segment{Shortcode: "LinkedCard", Attrs: parseAttrs(string(source[m[32]:m[33]])), HTML: buf.String()})
 		default:
 			segments = append(segments, Segment{
 				Shortcode: string(source[m[2]:m[3]]),

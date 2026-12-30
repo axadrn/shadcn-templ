@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -149,6 +150,7 @@ func (r *ShikiCodeBlockRenderer) renderFencedCodeBlock(w util.BufWriter, source 
 		Language:        language,
 		Title:           title,
 		ShowLineNumbers: strings.Contains(info, "showLineNumbers"),
+		Prompt:          slices.Contains(strings.Fields(info), "prompt"),
 		Code:            strings.TrimSuffix(code.String(), "\n"),
 		HighlightLines:  highlightLines,
 		HighlightWords:  highlightWords,
