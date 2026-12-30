@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -76,6 +77,15 @@ func TestStatesMatchUseChat(t *testing.T) {
 		"transcript": play(transcript.Get(), nil),
 	}
 	for name, steps := range got {
+		// The recording has no submitted state and no new tool call that was
+		// replaced at once.
+		for i := 1; i < len(steps); i++ {
+			if steps[i].Delay == 0 && replacedAtOnce(steps[i-1].State) {
+				steps[i].Delay = steps[i-1].Delay
+				steps = slices.Delete(steps, i-1, i)
+				i--
+			}
+		}
 		if len(steps) != len(want[name]) {
 			t.Errorf("%s: %d states, the AI SDK has %d", name, len(steps), len(want[name]))
 		}
@@ -89,6 +99,17 @@ func TestStatesMatchUseChat(t *testing.T) {
 			}
 		}
 	}
+}
+
+func replacedAtOnce(s State) bool {
+	if s.Status == StatusSubmitted {
+		return true
+	}
+	if len(s.Messages) == 0 {
+		return false
+	}
+	parts := s.Messages[len(s.Messages)-1].Parts
+	return len(parts) > 0 && parts[len(parts)-1].State == StateInputAvailable
 }
 
 func normalize(t *testing.T, step Step[State]) any {

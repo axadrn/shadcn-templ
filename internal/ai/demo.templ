@@ -21,6 +21,8 @@ type DemoProps[S any] struct {
 	Initial S
 	View    func(S) templ.Component
 	Update  func(state S, action string) []Step[S]
+	// Play is an action that runs on mount.
+	Play string
 }
 
 // On runs an action when the element is clicked, or submitted when it is a
@@ -37,8 +39,9 @@ func Key(key string) templ.Attributes {
 
 var (
 	demoCache sync.Map
+	// demoMutex: a chat's Continue scripts draw ids from the chat.
+	demoMutex sync.Mutex
 	actionRe  = regexp.MustCompile(`data-templ-action="([^"]*)"`)
-	tokenRe   = regexp.MustCompile(`<[^>]*>|[^<]+`)
 )
 
 // maxDemoStates bounds the states Demo walks through.
@@ -63,13 +66,15 @@ func Demo[S any](p DemoProps[S]) templ.Component {
 			cached, _ = demoCache.LoadOrStore(key, built)
 		}
 		d := cached.(demo)
-		return demoView(p.ID, d).Render(ctx, w)
+		return demoView(p.ID, p.Play, d).Render(ctx, w)
 	})
 }
 
 type demo struct{ initial, script string }
 
 func buildDemo[S any](ctx context.Context, p DemoProps[S]) (demo, error) {
+	demoMutex.Lock()
+	defer demoMutex.Unlock()
 	render := func(s S) (string, error) {
 		var b bytes.Buffer
 		if err := p.View(s).Render(ctx, &b); err != nil {
@@ -95,8 +100,14 @@ func buildDemo[S any](ctx context.Context, p DemoProps[S]) (demo, error) {
 	var out strings.Builder
 	for i := 0; i < len(nodes); i++ {
 		seen := map[string]bool{}
+		actions := []string{}
+		if i == 0 && p.Play != "" {
+			actions = append(actions, p.Play)
+		}
 		for _, match := range actionRe.FindAllStringSubmatch(nodes[i].html, -1) {
-			action := match[1]
+			actions = append(actions, match[1])
+		}
+		for _, action := range actions {
 			if seen[action] {
 				continue
 			}
@@ -137,7 +148,7 @@ func buildDemo[S any](ctx context.Context, p DemoProps[S]) (demo, error) {
 // between two tags. The records are plain markup and no JSON: the docs
 // rewrite the class attributes of a rendered example to its style.
 func writePatch(b *strings.Builder, delay int, from, to string) {
-	a, z := tokenRe.FindAllString(from, -1), tokenRe.FindAllString(to, -1)
+	a, z := tokens(from), tokens(to)
 	start := 0
 	for start < len(a) && start < len(z) && a[start] == z[start] {
 		start++
@@ -155,11 +166,44 @@ func writePatch(b *strings.Builder, delay int, from, to string) {
 	b.WriteString("\x1d=\x1f" + strconv.Itoa(delay) + "\x1f" + strconv.Itoa(start) + "\x1f" + strconv.Itoa(len(removed)) + "\x1f" + strings.Join(added, ""))
 }
 
+// tokens splits markup into its tags and the texts between them, like tokens
+// in ai-demo.js. A > inside quotes belongs to the tag: a class may hold one,
+// which the docs escape when they rewrite it. A regexp took most of the first
+// render of a long stream.
+func tokens(html string) []string {
+	out := make([]string, 0, strings.Count(html, "<")*2)
+	for start := 0; start < len(html); {
+		end, quoted := start, false
+		if html[start] == '<' {
+			for end < len(html)-1 && (quoted || html[end] != '>') {
+				if html[end] == '"' {
+					quoted = !quoted
+				}
+				end++
+			}
+			end++
+		} else if next := strings.IndexByte(html[start:], '<'); next < 0 {
+			end = len(html)
+		} else {
+			end += next
+		}
+		out = append(out, html[start:end])
+		start = end
+	}
+	return out
+}
+
 // demoView renders the example without a wrapper: ai-demo.js finds its root,
 // the one element View renders, before the states.
-templ demoView(id string, d demo) {
+templ demoView(id, play string, d demo) {
 	@templ.Raw(d.initial)
-	@templ.Raw(`<script type="text/plain" data-templ-demo="` + id + `">` + d.initial + d.script + `</script>`)
+	@templ.Raw(`<script type="text/plain" data-templ-demo="` + id + `" data-templ-demo-play="` + play + `">` + d.initial + d.script + `</script>`)
+	@Runtime()
+}
+
+// Runtime loads ai-demo.js. Demo does that itself, an example whose demos are
+// all in a <template> puts it outside.
+templ Runtime() {
 	@demoRuntime.Once() {
 		<script defer nonce={ templ.GetNonce(ctx) } src={ utils.ScriptURL("/assets/js/ai-demo.js") }></script>
 	}

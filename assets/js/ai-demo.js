@@ -14,7 +14,7 @@
     template.innerHTML = html;
     return template.content;
   };
-  const tokens = (html) => html.match(/<[^>]*>|[^<]+/g) || [];
+  const tokens = (html) => html.match(/<(?:"[^"]*"|[^">])*>|[^<]+/g) || [];
   const kids = (node) => [...node.childNodes].filter((n) => n.nodeType === 1 || n.nodeType === 3);
   const key = (node) => node.getAttribute("data-templ-key") || node.id;
   const same = (a, b) =>
@@ -37,6 +37,7 @@
   }
 
   function createDemo(script) {
+    const root = script.previousElementSibling;
     const [initial, ...records] = script.textContent.split("\x1d");
     const plays = new Map();
     let steps = null;
@@ -142,26 +143,36 @@
       if (demo.playing || !run) return;
       demo.playing = true;
       let index = 0;
+      let fired = performance.now();
       const step = () => {
         // The pauses add up like the transport's: one ends, the next starts.
+        // It starts before React renders, so the time apply took is part of it.
         while (index < run.steps.length) {
           const delay = Number(run.steps[index][1]);
           if (delay > 0 && step.waited !== index) {
             step.waited = index;
-            setTimeout(step, delay);
+            setTimeout(() => {
+              fired = performance.now();
+              step();
+            }, Math.ceil(delay - (performance.now() - fired)));
             return;
           }
           if (!script.isConnected) return;
           apply(run.steps[index]);
           index += 1;
+          // React commits every state: the component scripts see what this one
+          // mounted before the next changes it, and nothing is painted between.
+          if (index < run.steps.length) return queueMicrotask(step);
         }
         demo.playing = false;
         demo.state = run.target;
+        root.dispatchEvent(new CustomEvent("ai-demo-end", { bubbles: true }));
       };
       step();
     }
 
-    adopt(current.firstElementChild, script.previousElementSibling);
+    adopt(current.firstElementChild, root);
+    play(script.getAttribute("data-templ-demo-play"));
   }
 
   function run(e, element) {

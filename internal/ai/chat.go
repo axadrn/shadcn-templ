@@ -373,21 +373,25 @@ type client struct {
 	steps   []Step[State]
 	delay   int
 	message Message
+	// mounted says that the last step added a tool call.
+	mounted bool
 	// index is the reply's place in the messages, -1 until it is written.
 	index int
 }
 
 // record appends the current state. States without a pause between them are
-// one state, the browser never paints the ones before the last.
+// one state, the browser never paints the ones before the last. The submitted
+// state and a new tool call stay states of their own: React commits them, so a
+// replayed reply mounts anew and a row mounts before its output opens it.
 func (cl *client) record() {
 	s := cl.state
 	s.Messages = slices.Clone(s.Messages)
-	if n := len(cl.steps); n > 0 && cl.delay == 0 {
+	if n := len(cl.steps); n > 1 && cl.delay == 0 && !cl.mounted {
 		cl.steps[n-1].State = s
 		return
 	}
 	cl.steps = append(cl.steps, Step[State]{Delay: cl.delay, State: s})
-	cl.delay = 0
+	cl.delay, cl.mounted = 0, false
 }
 
 // write is processUIMessageStream's write: the reply is visible.
@@ -485,6 +489,7 @@ func (c *Chat) request(state State, delay int) []Step[State] {
 		default:
 			if applyEvent(cl, e) {
 				cl.write()
+				cl.mounted = e.kind == "tool-input"
 			}
 		}
 	}
