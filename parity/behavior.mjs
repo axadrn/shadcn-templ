@@ -679,8 +679,10 @@ const suites = {
     assert.deepEqual(sel, ["true", "true", "true", true], "select, focused day, focus on the body");
     const firstDay = () => root.evaluate((r) => r.querySelector("td[data-day]").getAttribute("data-day"));
     const f0 = await firstDay();
-    await root.locator(":scope > div > nav > button").nth(1).click(); await p.waitForTimeout(100);
-    assert.notEqual(await firstDay(), f0, "next month");
+    // Back, not forward: the dropdown caption ends with the current year, so
+    // in December there is no next month.
+    await root.locator(":scope > div > nav > button").first().click(); await p.waitForTimeout(100);
+    assert.notEqual(await firstDay(), f0, "previous month");
     await p.close();
     // Text caption follows the month.
     const c = await page("/preview/calendar-basic");

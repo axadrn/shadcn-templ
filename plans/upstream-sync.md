@@ -2,7 +2,7 @@
 
 - **Planner**: Claude
 - **Executor**: Claude, with a workflow of agents
-- **Status**: in progress
+- **Status**: review
 - **Branch**: `feat/upstream-sync`
 
 ## Context
@@ -28,14 +28,14 @@ New upstream:
 
 ## Tasks
 
-- [ ] 1. Vendored CSS to the new pin: eight styles, `shadcn-tailwind.css`, `typeset.css`, `tw-animate.css`, `style-classes.txt`. Done when each equals upstream except for its header line.
-- [ ] 2. Message scroller: port `4aaea19d`. Done when upstream's two browser tests for it pass as steps in `parity/behavior.mjs` and fail without the port.
-- [ ] 3. `trace`: component, registry item, docs page, create example, 16 examples.
-- [ ] 4. `code-block`: component, copy button script, registry item, docs page, create example, 25 examples, the server highlighter for examples.
-- [ ] 5. AI Elements: 43 examples, 21 docs pages with an index, the sidebar section.
-- [ ] 6. The create page starts with rhea.
-- [ ] 7. The docs changes of the existing pages, a changelog entry, `UPSTREAM.md` with the new pin.
-- [ ] 8. The full run: `compare.mjs` over every example on desktop, over the new ones at 390x844 and in dark, `behavior.mjs`, `a11y.mjs`, `escape.mjs`, `errors.mjs`, htmx, `go test ./...`.
+- [x] 1. Vendored CSS to the new pin: eight styles, `shadcn-tailwind.css`, `typeset.css`, `tw-animate.css`, `style-classes.txt`. Done when each equals upstream except for its header line.
+- [x] 2. Message scroller: port `4aaea19d`. Done when upstream's two browser tests for it pass as steps in `parity/behavior.mjs` and fail without the port.
+- [x] 3. `trace`: component, registry item, docs page, create example, 16 examples.
+- [x] 4. `code-block`: component, copy button script, registry item, docs page, create example, 25 examples, the server highlighter for examples.
+- [x] 5. AI Elements: 43 examples, 21 docs pages with an index, the sidebar section.
+- [x] 6. The create page starts with rhea.
+- [x] 7. The docs changes of the existing pages, a changelog entry, `UPSTREAM.md` with the new pin.
+- [x] 8. The full run: `compare.mjs` over every example on desktop, over the new ones at 390x844 and in dark, `behavior.mjs`, `a11y.mjs`, `escape.mjs`, `errors.mjs`, htmx, `go test ./...`.
 
 Every task: done when its checks pass in Chromium against the reference app.
 
@@ -48,3 +48,16 @@ Every task: done when its checks pass in Chromium against the reference app.
 - Nobody commits but the Executor, one commit per task.
 
 ## Executor log
+
+**2026-12-30, tasks 1 to 8.** Twelve units, each ported by one agent and checked by a second one in the browser, then the full run by the Executor.
+
+- Fixed on the way: docs pages restyled as a whole on every DOM change (910 to 31 ms on the code block docs), the combobox clear button stayed in the DOM without a value, closing trace panels jumped, `sidebar.setOpen` opened the sheet on mobile, the RTL transform changed the classes of `table-rtl` itself, `/create` put a margin around the full page examples, `/typeset` placed its pickers by an old rule, `demo` and `resizable-example` were missing on `/create`.
+- Numbers in `plans/UPSTREAM.md`, Final run.
+
+Owner questions:
+
+1. `collapsible-file-tree` and `input-otp` work where upstream's class is broken. Keep ours or copy the bug?
+2. The "New" dots in the sidebar follow upstream's list now, 11 older components lost theirs.
+3. Should there be a registry item for a highlighter, the pendant of upstream's `useHighlightedCode`? The docs show chroma instead.
+
+Release order: the new `add --all` reads `/r/styles/{style}/registry.json`, so the site has to be deployed before the CLI is released.

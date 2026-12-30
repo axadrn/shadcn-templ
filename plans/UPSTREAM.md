@@ -30,6 +30,17 @@ Moving the pin is its own plan.
 
 ## Final run
 
+`plans/upstream-sync.md` task 8, 2026-12-30, Chromium, against `parity/reference-vite` at the new pin, 595 examples (DOM, focus, scroll lock, pixels, errors per step):
+
+- Desktop: 7974 checks, 7727 pass, 247 fail.
+- Dark and 390x844 with touch: every example in both, the ones a memory shortage cut off run again afterwards.
+
+The fails are the accepted differences above, two defects fixed and checked again (`table-rtl`, `sidebar-controlled`), the server component examples Vite renders as client components (`attachment-trigger`, `pagination-simple`, `sidebar-rsc`; they passed against the Next build below, upstream has not changed them), and hover states that depend on where the pointer was left (`tooltip-disabled`, `scroll-area-horizontal-demo`).
+
+`behavior.mjs` 32 suites, `a11y.mjs` 30 checks, `escape.mjs`, `htmx.mjs`, `morph.mjs` and `boost.mjs` pass. `errors.mjs`: 913 pages without an error.
+
+### Before that
+
 `plans/parity-components.md` task 18, 2026-10-04, Chromium, against `parity/reference-next.sh` (the real `next build` of `apps/v4`): 557 examples, 5789 checks (DOM, focus, scroll lock, pixels, console and network errors per step), 5729 pass, 60 fail. Every fail is one of the accepted differences above, or an Escape step that passes alone and failed only with three compares in parallel (`alert-dialog-media`, `alert-dialog-small-media`, `dialog-demo`, `dialog-scrollable-content`, `sheet-no-close-button`, `drawer-nested`). `parity/errors.mjs`: 705 pages (every docs page and every preview), no page error, console error or warning, failed request or HTTP error.
 
 Release run for `v2.0.0-beta.11`, 2026-10-04, after templ `v0.3.1070` regenerated every template: 5873 checks, 5820 pass, 53 fail, every fail an accepted difference above or a step that passes alone. `parity/errors.mjs`: 705 pages without an error.
