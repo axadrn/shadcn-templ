@@ -1,7 +1,7 @@
 app: shadcn-templ
 server: prod-01
-build: compose
-build_file: compose.yml
+from:
+  compose: compose.yml
 domains:
   - shadcn-templ.com
   - www.shadcn-templ.com
