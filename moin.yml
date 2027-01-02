@@ -9,6 +9,4 @@ domains:
   - www.templui.io
   - v1.shadcn-templ.com
 backups: off
-follow:
-  repo: git@github.com:axadrn/shadcn-templ.git
-  branch: main
+follow: off

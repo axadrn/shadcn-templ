@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write
 
 concurrency:
   group: production-main
@@ -21,6 +22,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: docker/setup-buildx-action@v3
 
@@ -40,3 +43,27 @@ jobs:
             ghcr.io/axadrn/shadcn-templ:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Deploy to prod-01
+        env:
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          mkdir -p "$HOME/.ssh" "$HOME/.config/moin"
+          printf '%s\n' "$PROD_SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$PROD_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          printf 'prod-01 %s@%s -\n' "$PROD_USER" "$PROD_HOST" > "$HOME/.config/moin/servers"
+          chmod 600 "$HOME/.config/moin/servers"
+          curl -fsSL https://moin.run/cli.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          CI=1 moin app deploy --app shadcn-templ --server prod-01 --json
